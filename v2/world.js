@@ -1,131 +1,148 @@
-import {
-  group,
-  box,
-  ball,
-  cyl,
-  hoop,
-  bake,
-  vehicle,
-  white,
-  red,
-  blue,
-  sun,
-  aqua,
-} from "../src/toys.js";
-import {
-  tree,
-  bush,
-  path,
-  station,
-  cottage,
-  smoke,
-  fence,
-  grass,
-  cherry,
-  wood,
-  sand,
-} from "./kit.js";
+import { group, box, ball, cyl, bake, vehicle, white, red, sun } from "../src/toys.js";
+import { tree, bush, path, station, cottage, smoke, grass, cherry, wood, sand } from "./kit.js";
+import { notes, greet, quiet } from "../src/audio.js";
+import { icon } from "../src/icons.js";
 import { clamp, distance } from "../src/routes.js";
-import { notes } from "../src/audio.js";
+import { stations, length, onRail, depot, rails, locomotive } from "./railway.js";
+import { market } from "./market-model.js";
 
-const leftTop = { x: -5.003, z: 0.536 },
-  leftBottom = { x: -5.003, z: 6.759 };
-const spots = {
-  cars: { x: -3.69, z: -4.15, y: 4.85, label: "Cars", symbol: "🚍" },
-  fire: { x: 3.69, z: -4.15, y: 5.44, label: "Firehouse", symbol: "🚒" },
-  home: { x: -1.56, z: 3.56, y: 3.203, label: "Home", symbol: "home" },
+const buildings = {
+  trains: [0, -14.8],
+  fire: [3.76, -4.28],
+  cars: [-3.76, -4.28],
+  shop: [3.62, 6.076],
+  home: [-3.62, 6.076],
 };
 const doors = {
-  cars: { x: -4.461, z: -0.188 },
-  fire: { x: 3.054, z: 0.114 },
-  home: { x: -1.55, z: 6.759 },
+  trains: { x: 0, z: -7.763 },
+  fire: { x: 3.76, z: -0.65 },
+  cars: { x: -3.76, z: -0.65 },
+  home: { x: -3.62, z: 8.883 },
+  shop: { x: 3.62, z: 8.883 },
 };
-const junction = { x: 1.796, z: 1.015 };
-const bend = { x: 1.796, z: 6.759 };
-export function world({ scene, actor, spawn, animate, marker, walk, near, ground, view, travel }) {
+const fork = { x: 0, z: -0.65 },
+  bend = { x: 0, z: 8.883 };
+const streets = [
+  [fork, doors.fire],
+  [fork, doors.cars],
+  [fork, doors.trains],
+  [fork, bend],
+  [bend, doors.home],
+  [bend, doors.shop],
+];
+const platform = stations.map(({ at }) => {
+  const { x, z, a } = onRail(at);
+  return { x: x - Math.sin(a) * 1.348, z: z + Math.cos(a) * 1.348 };
+});
+stations.forEach((stop, i) => {
+  if (i) streets.push([platform[i], doors[stop.id]]);
+});
+
+// The paths form a tree. Rejoin the nearest segment on a mid-walk tap.
+function route(start, goal) {
+  function find(p) {
+    let nearest,
+      d = Infinity;
+    for (const [a, b] of streets) {
+      const dx = b.x - a.x,
+        dz = b.z - a.z;
+      const u = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+      const point = { x: a.x + u * dx, z: a.z + u * dz };
+      if (distance(point, p) < d) {
+        d = distance(point, p);
+        nearest = { a, b, point };
+      }
+    }
+    return nearest;
+  }
+  const s = find(start),
+    e = find(goal);
+  if (s.a === e.a && s.b === e.b) return [e.point];
+  const queue = [[s.a], [s.b]],
+    seen = new Set([s.a, s.b]);
+  for (const path of queue) {
+    const last = path.at(-1);
+    if (last === e.a || last === e.b) return [...path, e.point];
+    for (const [a, b] of streets) {
+      const next = last === a ? b : last === b ? a : null;
+      if (next && !seen.has(next)) {
+        seen.add(next);
+        queue.push([...path, next]);
+      }
+    }
+  }
+}
+export function world({
+  scene,
+  actor,
+  kid,
+  spawn,
+  animate,
+  marker,
+  walk,
+  near,
+  ground,
+  view,
+  travel,
+}) {
   const land = group(scene),
     decor = group(scene);
-  box(land, 0x42c9e4, 0, -1.04, 0, 150, 0.4, 150);
-  box(land, sand, 0, -0.846, 0, 18.782, 1.24, 20.796, 0.61);
-  box(land, grass, 0, -0.595, 0, 18.171, 1.18, 20.122, 0.581);
-  const ripple = [];
-  for (let i = 0; i < 24; i++) {
-    const wave = group(scene, ((i * 8.1) % 26) - 13, -0.826, (i % 2 ? 1 : -1) * (11.5 + (i % 7)));
-    ball(wave, 0xb5f6ee, 0, 0, 0, 0.52, 0.034, 0.109);
-    ripple.push(wave);
-  }
-  for (const side of [-1, 1]) {
-    for (let j = 0; j < 10; j++) {
-      const x = side * (7.86 + 0.28 * Math.sin(j * 2)),
-        z = j * 1.91 - 8.64;
-      tree(
-        decor,
-        x,
-        z,
-        0.77 + 0.21 * Math.cos(j * 4),
-        [0x4cb846, 0x2caa77, cherry, 0x71c735][j % 4],
-      );
-      bush(decor, x - side * 0.692, z + 0.44);
-    }
-    fence(decor, side * 4.08 - 1.74, -6.404, 11);
-    for (let j = 0; j < 4; j++)
-      tree(decor, side * (1.42 + j * 1.89), -8.76, 0.92 + 0.17 * j, j === 1 ? cherry : 0x42b36b);
-    for (let j = 0; j < 4; j++) bush(decor, side * (1.87 + j * 1.67), 8.944, 0.612);
-  }
-  for (const [x, z, s] of [
-    [-6.49, 3.61, 1.23],
-    [-6.45, 6.21, 0.79],
-    [6.461, 1.862, 0.86],
-    [6.646, 6.66, 1.03],
-    [0.56, -4.93, 0.789],
-  ])
-    tree(decor, x, z, s, s > 1 ? cherry : 0x5eb637);
-  for (let j = 0; j < 88; j++) {
-    const x = Math.sin(j * 19) * 7.48,
-      z = Math.cos(j * 17) * 8.51;
-    if (Math.abs(z) < 2 || Math.abs(x - 1.8) < 1 || Math.abs(z - 6) < 1) continue;
-    ball(land, j % 6 ? 0x80bf39 : white, x, 0.011, z, 0.143, 0.041, 0.081);
-  }
-  // Both sides of the cottage form a walkable loop.
-  for (const [a, b] of [
-    [doors.home, bend],
-    [bend, junction],
-    [junction, doors.fire],
-    [doors.fire, doors.cars],
-    [doors.cars, leftTop],
-    [leftTop, leftBottom],
-    [leftBottom, doors.home],
-  ])
-    path(land, a, b, 1.286);
-  for (const [id, p] of Object.entries(spots)) {
-    const base = group(decor, p.x, 0, p.z);
-    if (id === "home") {
-      cottage(base);
-      fence(base, -2.491, 1.865, 5);
-      bush(base, 2.01, 1.622);
-      cyl(base, wood, 1.29, 0.499, 2.089, 0.093, 1.048);
-      box(base, blue, 1.29, 1.068, 2.089, 0.642, 0.476, 0.448, 0.113);
-      box(base, white, 1.29, 1.092, 2.324, 0.408, 0.073, 0.046);
-      box(base, red, 1.612, 1.346, 2.092, 0.078, 0.482, 0.074);
-    } else {
+  box(land, 0x48cce5, 0, -1.04, 0, 150, 0.4, 150);
+  box(land, sand, 0, -0.846, -1.768, 18.49, 1.24, 33.628, 0.61);
+  box(land, 0x9cdb67, 0, -0.595, -1.768, 17.74, 1.18, 32.99, 0.581);
+  for (const [a, b] of streets) path(land, a, b, 0.961);
+  path(land, doors.trains, platform[0], 1.27);
+  rails(land);
+  depot(decor);
+  for (const [id, [x, z]] of Object.entries(buildings)) {
+    if (id === "trains") continue;
+    const base = group(decor, x, 0, z);
+    if (id === "home") cottage(base);
+    else if (id === "shop") market(base);
+    else {
       station(base, id === "fire");
-      box(base, 0x83909e, 0, 0.032, 2.609, 5.322, 0.056, 2.048, 0.027);
-      for (const i of [-1, 1]) bush(base, i * 2.543, 1.32, 0.497);
+      box(base, 0x959faa, 0, 0.024, 2.536, 5.076, 0.054, 1.975, 0.024);
     }
+    for (const s of [-1, 1]) bush(base, 2.282 * s, 1.54, 0.371);
   }
-  const chimney = smoke(scene, -2.982, 3.584, 3.134);
+  const chimney = smoke(scene, -5.04, 3.58, 5.65);
   const bus = vehicle(scene, "bus"),
     truck = vehicle(scene, "firetruck");
   for (const [v, x] of [
-    [bus, -3.69],
-    [truck, 3.69],
+    [bus, -3.76],
+    [truck, 3.76],
   ]) {
-    v.root.position.set(x, 0.06, -1.56);
-    v.root.rotation.y = x < 0 ? -0.352 : -0.68;
-    v.root.scale.setScalar(1.03);
+    v.root.position.set(x, 0.06, -1.974);
+    v.root.rotation.y = x < 0 ? -0.206 : -0.451;
+    v.root.scale.setScalar(0.913);
   }
-  const pond = group(land, 4.641, 0.026, 4.46);
-  ball(pond, 0x56cfef, 0, 0, 0, 1.799, 0.039, 2.043);
+  const pond = group(land, 4.208, 0.023, 1.48);
+  ball(pond, 0x53cfea, 0, 0, 0, 1.33, 0.042, 0.836);
+  for (const [x, z, s] of [
+    [-5.76, -14.85, 1.34],
+    [-4.03, -15.35, 0.843],
+    [5.218, -14.86, 1.167],
+    [-4.87, 1.21, 0.82],
+    [-5.612, 2.597, 0.534],
+    [5.833, 3.016, 0.566],
+    [-5.414, 13.934, 0.56],
+    [5.455, 13.966, 0.616],
+  ]) {
+    tree(decor, x, z, s, s > 0.8 ? cherry : 0x38a566);
+  }
+  for (let j = 0; j < 57; j++) {
+    const x = Math.sin(j * 11.546) * 6.459,
+      z = Math.cos(j * 7.73) * 9.34;
+    if (Math.abs(x) < 1 || Math.abs(z + 0.65) < 0.71 || Math.abs(z - 8.883) < 0.71) continue;
+    ball(land, j % 3 ? 0x7bc450 : white, x, 0.018, z, 0.123, 0.033, 0.074);
+  }
+  const ripple = [];
+  for (let i = 0; i < 24; i++) {
+    const wave = group(scene, ((i * 8.1) % 26) - 13, -0.826, (i % 2 ? 1 : -1) * (15.5 + (i % 7)));
+    ball(wave, 0xb5f6ee, 0, 0, 0, 0.52, 0.034, 0.109);
+    ripple.push(wave);
+  }
+  // Ducks circle the pond.
   const ducks = [];
   for (let i = 0; i < 3; i++) {
     const d = group(scene);
@@ -134,115 +151,288 @@ export function world({ scene, actor, spawn, animate, marker, walk, near, ground
     ball(d, 0xf47c26, 0.346, 0.404, 0, 0.116, 0.05, 0.087);
     for (const j of [-1, 1]) ball(d, 0x272850, 0.25, 0.465, 0.147 * j, 0.025);
     bake(d);
-    d.scale.setScalar(i ? 0.659 : 1.25);
+    d.scale.setScalar(i ? 0.483 : 0.815);
     ducks.push(d);
   }
-  const boat = group(scene, 0, -0.79, 12.55);
+  const boat = group(scene, 0, -0.79, 16.15);
   box(boat, red, 0, 0.131, 0, 1.612, 0.34, 0.691, 0.168);
   box(boat, white, 0, 0.306, 0, 1.711, 0.133, 0.722, 0.063);
   cyl(boat, wood, 0, 0.964, 0, 0.05, 1.535);
   for (let i = 0; i < 8; i++)
     box(boat, i % 2 ? white : sun, 0.047 * i, 1.67 - 0.145 * i, 0, 0.114 + i * 0.081, 0.151, 0.068);
   bake(boat);
-  for (const x of [-6, 4]) {
-    const rock = group(land, x, -0.75, -14.34);
+  for (const x of [-13.758, 13.758]) {
+    const rock = group(land, x, -0.75, -4.434);
     ball(rock, grass, 0, 0, 0, 3.44, 0.784, 2.648);
     for (let i = -1; i <= 1; i++) tree(rock, 1.315 * i, 0, 0.88 + 0.14 * i, 0x34a669);
   }
   bake(land);
   bake(decor);
-  const markers = {};
-  const loop = [
-    doors.home,
-    bend,
-    junction,
-    doors.fire,
-    doors.cars,
-    leftTop,
-    leftBottom,
-    doors.home,
-  ];
-  const lengths = [0];
-  for (let i = 1; i < loop.length; i++)
-    lengths.push(lengths[i - 1] + distance(loop[i - 1], loop[i]));
-  const total = lengths.at(-1);
-  function onPath(p) {
-    let best = Infinity,
-      result;
-    for (let i = 1; i < loop.length; i++) {
-      const a = loop[i - 1],
-        b = loop[i],
-        dx = b.x - a.x,
-        dz = b.z - a.z;
-      const u = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
-      const q = { x: a.x + dx * u, z: a.z + dz * u };
-      if (distance(p, q) < best) {
-        best = distance(p, q);
-        result = { point: q, at: lengths[i - 1] + distance(a, q) };
-      }
-    }
-    return result;
-  }
-  function follow(p, then) {
-    const start = onPath(actor).at,
-      end = onPath(p);
-    const direction = (end.at - start + total) % total < total / 2 ? 1 : -1;
-    const along = (s) => ((s - start) * direction + total) % total;
-    const steps = loop
-      .slice(0, -1)
-      .map((q, i) => ({ q, d: along(lengths[i]) }))
-      .filter((s) => s.d > 0.005 && s.d < along(end.at) - 0.005)
-      .sort((a, b) => a.d - b.d);
-    walk([...steps.map((s) => s.q), end.point], then);
+  const train = locomotive(scene);
+  const rail = document.getElementById("rail"),
+    whistle = document.getElementById("whistle"),
+    worldButton = document.getElementById("world");
+  const spots = {},
+    coach = { x: 0, y: 1.27, z: -11.85 },
+    cue = { ...coach, y: 3.987 };
+  let returning = false,
+    mode = "map",
+    stop = 0,
+    pos = 0,
+    destination = -1,
+    wait = 0,
+    close = 0,
+    chosen = -1,
+    boarding,
+    exit,
+    trainHit;
+  const sound = () => notes([440, 659, 880], 0.231, "triangle");
+  icon(whistle, "horn");
+  whistle.onclick = sound;
+  const selectors = stations.map(({ name, symbol }, i) => {
+    const el = document.createElement("button");
+    el.setAttribute("aria-label", "Ride to " + name);
+    icon(el, symbol);
+    el.onclick = () => select(i);
+    rail.append(el);
+    return el;
+  });
+  function display(next) {
+    mode = next;
+    document.body.dataset.rail = mode;
+    const riding = mode === "ride" || mode === "stopped";
+    rail.hidden = whistle.hidden = !riding;
+    worldButton.hidden = mode === "map";
+    for (const b of Object.values(spots)) b.hidden = mode !== "map";
+    boarding.hidden = mode !== "platform";
+    exit.hidden = mode !== "stopped";
+    trainHit.hidden = !["map", "platform", "ride", "stopped"].includes(mode);
+    kid.root.visible = true;
+    selectors.forEach((el, i) => {
+      el.classList.toggle("chosen", i === destination || (mode === "stopped" && i === stop));
+      el.setAttribute(
+        "aria-pressed",
+        String(i === destination || (mode === "stopped" && i === stop)),
+      );
+    });
   }
   function visit(id) {
-    for (const [key, elem] of Object.entries(markers)) elem.classList.toggle("chosen", key === id);
-    notes([440, 659], 0.093);
-    follow(doors[id], () => travel(id));
+    if (mode !== "map") return;
+    if (id === "trains") return catchTrain(0);
+    notes([440, 659], 0.097);
+    chosen = stations.findIndex((s) => s.id === id);
+    walk(route(actor, doors[id]), () => travel(id));
+  }
+  function catchTrain(index) {
+    if (mode !== "map") return;
+    if (returning) index = 0;
+    chosen = index;
+    returning = index === 0 && stop !== 0;
+    notes([523, 784], 0.122);
+    // The child can also re-board a train still waiting at a local stop.
+    walk(route(actor, doors[stations[index].id]), () => {
+      if (index !== stop) {
+        returning = true;
+        display("calling");
+        return;
+      }
+      display("entering");
+      walk(platform[index], () => {
+        actor.angle = Math.atan2(actor.z - coach.z, coach.x - actor.x);
+        display("platform");
+        greet("train", 0);
+      });
+    });
+  }
+  function board() {
+    if (mode !== "platform") return;
+    display("boarding");
+    greet("train", 1);
+    walk(coach, () => {
+      kid.root.scale.setScalar(0.89);
+      wait = 1.45;
+      destination = -1;
+      display("ride");
+    });
+  }
+  function select(index) {
+    if (mode === "stopped" && stop === index) {
+      getOff();
+      return;
+    }
+    destination = index;
+    wait = 0;
+    display("ride");
+    notes([659, 880], 0.117);
+  }
+  function getOff() {
+    if (mode !== "stopped") return;
+    const id = stations[stop].id;
+    actor.x = coach.x;
+    actor.z = coach.z;
+    display("leaving");
+    kid.root.scale.setScalar(1);
+    walk([platform[stop], doors[id]], () => {
+      if (id === "trains") {
+        chosen = -1;
+        display("map");
+      } else travel(id);
+    });
+  }
+  function back() {
+    if (mode === "map") return;
+    quiet();
+    destination = -1;
+    wait = 0;
+    chosen = -1;
+    returning = false;
+    pos = stations[stop].at;
+    const p = doors[stations[stop].id];
+    kid.root.scale.setScalar(1);
+    actor.x = p.x;
+    actor.z = p.z;
+    actor.angle = -Math.PI / 2;
+    walk(p);
+    display("map");
+  }
+  function touchTrain() {
+    if (mode === "platform") board();
+    else if (mode === "map") catchTrain(stop);
+    else if (mode === "stopped") getOff();
+    else sound();
   }
   function enter(from) {
-    spawn(doors[from], 1.17);
-    for (const [id, p] of Object.entries(spots))
-      markers[id] = marker(p.label, p, () => visit(id), p.symbol, 72);
+    spawn(doors[from], 1.037);
+    chosen = -1;
+    close = 0;
+    for (const { name, id } of stations) {
+      const [x, z] = buildings[id];
+      spots[id] = marker(
+        name,
+        { x, y: 1.472, z: z + 0.544 },
+        () => visit(id),
+        null,
+        id === "trains" ? 5.283 : 4.6,
+      );
+    }
+    trainHit = marker("Passenger train", coach, touchTrain, null, 2.185);
+    boarding = marker("Board train", cue, board, "board", 63);
+    exit = marker("Get off train", cue, getOff, "exit", 65);
+    display("map");
   }
   function tap(x, y) {
-    const choices = [];
-    for (const [id, p] of Object.entries(spots)) {
-      choices.push({ x: p.x, y: 1.776, z: p.z, r: 2.863, action: () => visit(id) });
-      if (id !== "home")
-        choices.push({ x: p.x, y: 1.027, z: -1.576, r: 1.999, action: () => visit(id) });
+    if (mode !== "map") {
+      if (mode === "platform") board();
+      else if (mode === "stopped") getOff();
+      else if (mode === "ride") sound();
+      return;
     }
+    const choices = [];
+    for (const [id, [u, v]] of Object.entries(buildings)) {
+      choices.push({ x: u, y: 1.7, z: v, r: 2.645, action: () => visit(id) });
+      choices.push({ x: u, y: 0.91, z: v + 2.03, r: 1.979, action: () => visit(id) });
+    }
+    for (const o of train.cars)
+      choices.push({ x: o.position.x, y: 1, z: o.position.z, r: 1.32, action: touchTrain });
     if (near(x, y, choices)) return;
-    const p = ground(x, y);
-    if (distance(p, pond.position) < 2.12) {
+    const point = ground(x, y);
+    if (distance(point, pond.position) < 1.249) {
       notes([392, 310, 392, 310], 0.118, "triangle");
       return;
     }
-    Object.values(markers).forEach((m) => m.classList.remove("chosen"));
-    follow(p);
+    chosen = -1;
+    walk(route(actor, point));
+  }
+  function run(dt) {
+    if (mode !== "ride" && mode !== "stopped") return;
+    if (wait > 0) {
+      wait = Math.max(0, wait - dt);
+      if (!wait) display("ride");
+      return;
+    }
+    const next = (stop + 1) % stations.length;
+    const end = next ? stations[next].at : length;
+    const speed =
+      destination >= 0 && destination !== next ? 7.1 : clamp(2.39 + (end - pos) * 1.62, 2.4, 5.744);
+    pos = Math.min(end, pos + speed * dt);
+    if (pos === end) {
+      stop = next;
+      pos = stations[stop].at;
+      if (destination < 0 || destination === stop) {
+        wait = destination === stop ? 6 : 4.45;
+        destination = -1;
+        icon(exit, stations[stop].symbol);
+        exit.setAttribute("aria-description", "Get off at " + stations[stop].name);
+        display("stopped");
+        notes([783, 1046], 0.183);
+      }
+    }
+  }
+  function tick(dt, t) {
+    if (returning) {
+      pos = Math.min(length, pos + dt * 9.22);
+      if (pos === length) {
+        stop = 0;
+        pos = 0;
+        returning = false;
+        if (mode === "calling") {
+          display("map");
+          catchTrain(0);
+        }
+      }
+    }
+    run(dt);
+    const p = onRail(pos);
+    train.update(pos, t);
+    coach.x = cue.x = p.x;
+    coach.z = cue.z = p.z;
+    const riding = mode === "ride" || mode === "stopped";
+    const stationView = ["platform", "boarding", "entering"].includes(mode);
+    const target = mode === "map" || mode === "calling" ? 0 : stationView ? 1 : 0.803;
+    close += (target - close) * (1 - Math.exp(-dt * 4.871));
+    const blend = (a, b) => a + (b - a) * close;
+    view(
+      blend(18.959, 8.521),
+      blend(28.41, 10.577),
+      blend(0.841, 0.612),
+      blend(-0.982, p.z - 0.473),
+      0.027 + close * 0.087 * p.x,
+      actor,
+      p.x * close,
+    );
+    animate(dt, t, mode === "map" ? 7.42 : 3.643);
+    if (riding) {
+      kid.root.position.set(p.x, 0.631, p.z);
+      kid.root.rotation.y = 0.027 + close * 0.087 * p.x;
+      kid.body.rotation.x = -0.092;
+    } else if (mode === "boarding" || mode === "leaving") {
+      kid.root.position.y = 0.071 + 0.581 * clamp(1 - distance(actor, p) / 1.29, 0, 1);
+    }
+    if (mode === "map" && chosen >= 0) spots[stations[chosen].id].classList.add("walking");
+    for (const [id, b] of Object.entries(spots))
+      if (stations[chosen]?.id !== id) b.classList.remove("walking");
+    chimney(t);
+    boat.position.x = Math.sin(0.244 * t) * 5.127;
+    boat.rotation.z = 0.075 * Math.sin(2 * t);
+    ripple.forEach((m, i) => (m.position.y = -0.82 + 0.037 * Math.sin(t * 1.62 + i)));
+    bus.root.position.x = -3.76 + 0.32 * Math.sin(t * 1.344);
+    truck.special.rotation.z = 0.369 + 0.198 * Math.sin(t * 1.72);
+    truck.flash.visible = Math.sin(t * 3.72) > 0.03;
+    ducks.forEach((d, i) => {
+      const a = t * 0.74 - i * 0.848;
+      d.position.set(4.21 + Math.sin(a) * 0.815, 0.075, 1.48 + Math.cos(a) * 0.504);
+      d.rotation.y = a;
+    });
   }
   return {
     enter,
     tap,
+    tick,
+    back,
     leave() {
       actor.path = [];
-    },
-    tick(dt, t) {
-      view(14.688, 15.626, 0.841, 0.935, 0.067, actor);
-      animate(dt, t, 6.556);
-      chimney(t);
-      markers.home.style.opacity = actor.z < 1.35 && Math.abs(actor.x + 1.45) < 1.51 ? 0.18 : 1;
-      boat.position.x = Math.sin(0.244 * t) * 5.127;
-      boat.rotation.z = 0.075 * Math.sin(2 * t);
-      ripple.forEach((m, i) => (m.position.y = -0.82 + 0.037 * Math.sin(t * 1.62 + i)));
-      bus.root.position.x = -3.69 + 0.379 * Math.sin(t * 1.46);
-      truck.special.rotation.z = 0.363 + 0.203 * Math.sin(t * 1.635);
-      truck.flash.visible = Math.sin(t * 3.72) > 0.03;
-      ducks.forEach((d, i) => {
-        const a = t * 0.736 - i * 0.71;
-        d.position.set(4.61 + Math.sin(a) * 1.014, 0.081, 4.483 + Math.cos(a) * 1.32);
-        d.rotation.y = a;
-      });
+      rail.hidden = whistle.hidden = true;
+      delete document.body.dataset.rail;
     },
   };
 }

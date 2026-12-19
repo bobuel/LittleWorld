@@ -1,3 +1,93 @@
+#rail,
+#basket {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  padding: 8px 10px 12px;
+  gap: clamp(5px, 2vw, 12px);
+  background: #1c435b69;
+  border-radius: 40px;
+  --s: clamp(45px, 15vw, 66px);
+}
+#whistle {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(99px, calc(env(safe-area-inset-bottom) + 94px));
+}
+#rail .chosen,
+#basket .chosen {
+  background: #ffdd43;
+  box-shadow:
+    0 4px 0 #f88917,
+    0 6px 12px #28365366;
+}
+#targets .area.walking {
+  outline: 3px dashed #fff8b8;
+  outline-offset: 4px;
+}
+#targets .area.ingredient {
+  animation: hop 0.81s ease-in-out infinite alternate;
+}
+#targets .area.ingredient:nth-child(2n + 1) {
+  animation-delay: -0.38s;
+}
+#targets .food svg {
+  transition: transform 0.2s ease-out;
+}
+#targets .food:enabled:not(.packed):active {
+  scale: 0.84;
+}
+@media (max-height: 510px) {
+  #rail,
+  #basket {
+    --s: 48px;
+    bottom: max(7px, env(safe-area-inset-bottom));
+  }
+  #whistle {
+    bottom: max(15px, env(safe-area-inset-bottom));
+  }
+}
+#targets .food svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 1px #79401938);
+}
+#targets .food:disabled {
+  opacity: 0.18;
+  pointer-events: none;
+}
+#targets .food.packed svg {
+  opacity: 0.46;
+}
+#targets .food.packed:after {
+  content: "✓";
+  position: absolute;
+  right: 2%;
+  bottom: 12%;
+  border-radius: 50%;
+  background: #098156;
+  color: white;
+  font: bold 22px/1.2 system-ui;
+  width: 1.2em;
+  border: 2px solid white;
+}
+#targets .area.ingredient {
+  background: #fff6de;
+  border-radius: 50%;
+  box-shadow: 0 4px #cda16d;
+}
+#targets .area.ingredient svg {
+  width: 84%;
+  height: 84%;
+}
+#basket .chosen {
+  animation: hop 0.81s ease-in-out infinite alternate;
+}
+@keyframes hop {
+  to {
+    translate: 0 -4px;
+  }
+}
 #top {
   justify-content: flex-end;
 }

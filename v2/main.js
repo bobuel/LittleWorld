@@ -77,6 +77,7 @@ const load = {
   cars: () => import("./cars.js"),
   home: () => import("./home.js"),
   fire: () => import("./fire.js"),
+  shop: () => import("./shop.js"),
 };
 function travel(to) {
   if (journey || to === place) return;
@@ -109,7 +110,7 @@ function switchTo(to, from) {
   $("map").hidden = to !== "cars";
   canvas.setAttribute(
     "aria-label",
-    { world: "World map", cars: "Cars", home: "Home", fire: "Firehouse" }[to],
+    { world: "World map", cars: "Cars", home: "Home", fire: "Firehouse", shop: "Shop & Cook" }[to],
   );
   active.scene.add(kid.root);
   kid.root.visible = true;
@@ -172,7 +173,7 @@ function playground(context) {
     markers.push({ el, point, width, symbol });
     return el;
   }
-  function view(width, height, tilt, lookZ = 0, az = 0.08, center) {
+  function view(width, height, tilt, lookZ = 0, az = 0.08, center, offsetX = 0) {
     const d = Math.max(height, width / cam.aspect) / (2 * Math.tan((cam.fov * Math.PI) / 360));
     cam.position.set(
       Math.sin(az) * Math.cos(tilt) * d,
@@ -182,9 +183,9 @@ function playground(context) {
     const focus = center ? clamp((cam.zoom - 1) * 1.36, 0, 0.72) : 0;
     const x = focus * (center?.x || 0),
       z = focus * ((center?.z || 0) - lookZ);
-    cam.position.x += x;
+    cam.position.x += x + offsetX;
     cam.position.z += z;
-    cam.lookAt(x, 1.1, lookZ + z);
+    cam.lookAt(x + offsetX, 1.1, lookZ + z);
     cam.updateMatrixWorld();
     scene.fog.near = d + 7;
     scene.fog.far = d + 23;
@@ -209,12 +210,16 @@ function playground(context) {
     ring.visible = age < 0.66;
     ring.scale.setScalar(0.5 + age);
     for (const { el, point, width, symbol } of markers) {
-      if (el.hidden) continue;
+      // Position hidden buttons too so a newly added item never flashes at (0, 0).
+      if (el.hidden && !el.classList.contains("food")) continue;
       const { x, y, z } = point;
       const p = project(x, y, z);
       const size = symbol
         ? clamp(Math.min(innerWidth, innerHeight) * 0.133, 45, width)
-        : Math.max(50, Math.abs(project(x + width, y, z).x - p.x));
+        : Math.max(
+            el.classList.contains("food") ? 38 : 50,
+            Math.abs(project(x + width, y, z).x - p.x),
+          );
       el.style.setProperty("--size", size + "px");
       el.style.left = clamp(p.x, size / 2, innerWidth - size / 2) + "px";
       el.style.top =
@@ -253,7 +258,7 @@ for (const [id, s] of Object.entries({
   map: "🚍",
 }))
   icon($(id), s);
-$("world").onclick = () => travel("world");
+$("world").onclick = () => (place === "world" ? active.back() : travel("world"));
 $("sound").onclick = () => {
   const off = mute();
   icon($("sound"), off ? "mute" : "sound");
