@@ -1,0 +1,83 @@
+#top {
+  justify-content: flex-end;
+}
+#world {
+  margin-right: auto;
+  background: linear-gradient(white, #c8f6ff);
+  box-shadow:
+    0 4px #508cbd,
+    0 7px 13px #29386b50;
+}
+#engine {
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 9px 12px 12px;
+  border-radius: 100px;
+  background: #173b585e;
+}
+#hose,
+#rescue {
+  background: linear-gradient(#ffed77, #ffbc31);
+}
+#veil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #fff6d7;
+  opacity: 0;
+}
+#loading {
+  font-size: 54px;
+  background: #89dfe6;
+}
+#targets {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#targets button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: var(--size);
+  height: var(--size);
+  pointer-events: auto;
+}
+#targets .area {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#targets .marker {
+  background: linear-gradient(#fff, #fff7cf);
+  border: 3px solid #fff;
+  box-shadow:
+    0 4px 0 #ce9952,
+    0 6px 10px #22376842;
+}
+#targets .marker:after {
+  content: "";
+  position: absolute;
+  top: 98%;
+  border: 9px solid transparent;
+  border-top: 11px solid white;
+}
+.marker svg {
+  width: 84%;
+  height: 84%;
+}
+#targets .marker.chosen {
+  background: #ffce27;
+}
+#targets button:focus-visible {
+  outline: 4px solid #fff338;
+}
+body[data-scene="world"] #sound {
+  --s: clamp(48px, 10vmin, 62px);
+}
+@media (max-height: 460px) {
+  #engine {
+    bottom: max(4px, env(safe-area-inset-bottom));
+    padding: 4px 8px 8px;
+  }
+}

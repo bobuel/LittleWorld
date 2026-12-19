@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <base href="../" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <meta name="theme-color" content="#5aceda" />
+    <title>Little World · Explore</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.91em' font-size='90'%3E%F0%9F%8F%A1%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="v2/world.css" />
+  </head>
+  <body>
+    <canvas aria-label="Little World"></canvas>
+    <div id="loading" role="status">🏡</div>
+    <div id="targets"></div>
+    <nav id="top">
+      <button id="world" aria-label="World map" hidden></button>
+      <button id="map" aria-label="Cars map" hidden></button>
+      <button id="sound" aria-label="Sound"></button>
+    </nav>
+    <div id="pins"></div>
+    <button id="board" hidden aria-label="Climb aboard"></button>
+    <nav id="ride" hidden>
+      <button id="exit" aria-label="Get out"></button>
+      <button id="horn" aria-label="Horn"></button>
+      <button id="action"></button>
+      <button id="wash" aria-label="Car wash"></button>
+    </nav>
+    <nav id="engine" hidden>
+      <button id="out" aria-label="Get out of fire truck"></button>
+      <button id="siren" aria-label="Siren"></button>
+      <button id="hose" aria-label="Spray water"></button>
+      <button id="rescue" aria-label="Rescue kitten"></button>
+    </nav>
+    <div id="veil"></div>
+    <script type="module" src="v2/main.js"></script>
+  </body>
+</html>
