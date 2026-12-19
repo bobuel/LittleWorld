@@ -15,9 +15,9 @@ import {
 } from "../src/toys.js";
 import { canopy } from "./market-model.js";
 import { bush, wood, tree, kitten } from "./kit.js";
-import { clamp } from "../src/routes.js";
+import { serve } from "./serving.js";
 import { icon } from "../src/icons.js";
-import { notes } from "../src/audio.js";
+import { notes, effect, mealName, quiet } from "./sound.js";
 import { foods, meals } from "./menu.js";
 
 const pantry = Object.keys(foods);
@@ -141,7 +141,7 @@ function furnishKitchen(scene) {
   const steam = Array.from({ length: 6 }, () => ball(o, white, 0, 0, 0, 0.13));
   return { o, hat, bowl, stir, plate, steam, blender, drink, oven };
 }
-export function shop({ scene, spawn, walk, kid, actor, view, marker, animate, near }) {
+export function shop({ scene, spawn, project, kid, actor, view, marker, animate, near }) {
   const market = furnishStall(scene),
     kitchen = furnishKitchen(scene);
   const tray = document.getElementById("basket");
@@ -153,11 +153,24 @@ export function shop({ scene, spawn, walk, kid, actor, view, marker, animate, ne
     age = 0,
     remaining = 0,
     bites = 0,
+    queued = 0,
+    portion,
+    takeBite,
     result,
     dish,
     confirm,
     again,
     cook;
+  const flyingFood = new Set();
+  const mouth = kid.body.position.clone();
+  function clearFood() {
+    for (const item of flyingFood) item.remove();
+    flyingFood.clear();
+    portion?.piece.remove();
+    portion = null;
+    queued = bites = 0;
+    dish.replaceChildren();
+  }
   function button(name, action, picture) {
     const b = document.createElement("button");
     b.setAttribute("aria-label", name);
@@ -201,20 +214,16 @@ export function shop({ scene, spawn, walk, kid, actor, view, marker, animate, ne
     again.hidden = shopping && !basket.length;
     cook.hidden = !mixing;
     tray.hidden = confirm.hidden && again.hidden && cook.hidden;
-    dish.hidden = !served;
+    dish.hidden = !served && phase !== "yum";
     const heating = phase === "cook";
     kitchen.oven.visible =
       heating && ["flatbread", "toast", "tart", "savorypie", "bake"].includes(result[1]);
     kitchen.blender.visible = heating && result[1] === "smoothie";
-    kitchen.plate.visible = served || phase === "yum";
-    kitchen.bowl.visible =
-      !kitchen.plate.visible && !kitchen.oven.visible && !kitchen.blender.visible;
-    if (served) {
-      dish.innerHTML = result[3];
-      dish.setAttribute("aria-label", "Eat " + result[0]);
-      dish.style.scale = "";
-      dish.firstElementChild.style.transform = "scale(" + (1 - bites * 0.215) + ")";
-    }
+    // Most illustrations already have a plate or a bowl and a cast shadow.
+    const plated = served || phase === "yum";
+    kitchen.plate.visible = plated && ["smoothie", "bake"].includes(result[1]);
+    kitchen.bowl.visible = !plated && !kitchen.oven.visible && !kitchen.blender.visible;
+    if (served) takeBite = serve(dish, result);
     document.body.dataset.cooking = phase;
   }
   function toggle(id) {
@@ -230,6 +239,7 @@ export function shop({ scene, spawn, walk, kid, actor, view, marker, animate, ne
   function checkout() {
     if (!basket.length || phase !== "pick") return;
     result = meals[basketKey(basket)];
+    mealName(result[0], true);
     remaining = basket.length;
     bites = 0;
     phase = "mix";
@@ -257,9 +267,10 @@ export function shop({ scene, spawn, walk, kid, actor, view, marker, animate, ne
       "px;top:" +
       xy.top +
       "px;";
+    flyingFood.add(flying);
     document.body.append(flying);
-    const x = end.left - xy.left,
-      y = end.top - xy.top;
+    const x = end.left - xy.left + (end.width - xy.width) / 2,
+      y = end.top - xy.top + (end.height - xy.height) / 2;
     flying.animate(
       [
         { transform: "translate(0,0)" },
@@ -267,28 +278,55 @@ export function shop({ scene, spawn, walk, kid, actor, view, marker, animate, ne
         { transform: "translate(" + x + "px," + y + "px) scale(.2)" },
       ],
       { duration: 390, easing: "ease-in" },
-    ).onfinish = () => flying.remove();
+    ).onfinish = () => {
+      flying.remove();
+      flyingFood.delete(flying);
+    };
     remaining--;
     [basket[j], basket[remaining]] = [basket[remaining], basket[j]];
     notes([330 + 110 * j, 550]);
     if (!remaining) {
-      phase = "cook";
+      phase = "drop";
       age = 0;
     }
     draw();
   }
   function eat() {
-    if (phase !== "eat") return;
-    bites++;
+    if (phase !== "eat" || bites + queued >= 3) return;
+    queued++;
+    if (!portion) nextBite();
+  }
+  function nextBite() {
+    queued--;
+    portion = takeBite(++bites);
     age = 0;
-    notes([523 + 110 * bites, 659 + 110 * bites], 0.127, "triangle");
+  }
+  function chew() {
+    const { piece, sip, x, y } = portion;
+    const u = Math.min(1, age / 0.36);
+    // Reproject on each frame so turning the phone doesn't miss the mouth.
+    kid.body.localToWorld(mouth.set(0, 1.022, 0.451));
+    const end = project(mouth.x, mouth.y, mouth.z);
+    const rect = dish.getBoundingClientRect();
+    const dx = end.x - rect.x - (rect.width * x) / 100;
+    const dy = end.y - rect.y - (rect.height * y) / 100;
+    piece.style.transform = `translate(${u * dx}px,${dy * u - Math.sin(u * Math.PI) * rect.width * 0.34}px) scale(${1 - 0.97 * u})`;
+    if (u === 1 && !portion.landed) {
+      piece.remove();
+      portion.landed = true;
+      effect(sip ? "sip" : "bite");
+    }
+    if (age < 0.51) return;
+    portion = null;
     if (bites === 3) {
       phase = "yum";
-      notes([659, 784, 1047], 0.205);
-    }
-    draw();
+      age = 0;
+      draw();
+    } else if (queued) nextBite();
   }
   function reset() {
+    quiet();
+    clearFood();
     age = 0;
     phase = "pick";
     basket.length = 0;
@@ -338,10 +376,12 @@ export function shop({ scene, spawn, walk, kid, actor, view, marker, animate, ne
       3.267,
     );
     dish = art("Eat dish", { x: 1.119, y: 2.478, z: 1.743 }, eat, 4.169, "");
+    dish.classList.add("dish");
     reset();
   }
   function tick(dt, t) {
     age += dt;
+    if (phase === "yum" && age > 1.274) reset();
     const shopping = phase === "pick";
     view(
       shopping ? 10.619 : 11.524,
@@ -350,12 +390,18 @@ export function shop({ scene, spawn, walk, kid, actor, view, marker, animate, ne
       shopping ? -2.881 : -2.076,
       0,
     );
-    if (phase === "cook" && age > 2.267) {
-      phase = "eat";
-      notes([659, 988]);
+    if (phase === "drop" && age >= 0.39) {
+      phase = "cook";
+      age = 0;
       draw();
+      effect(kitchen.oven.visible ? "oven" : kitchen.blender.visible ? "blend" : "stir");
     }
-    if (phase === "yum" && age > 1.274) reset();
+    if (phase === "cook" && age > 2.05) {
+      phase = "eat";
+      age = 0;
+      draw();
+      mealName(result[0]);
+    }
     animate(dt, t);
     if (shopping) {
       market.cart.rotation.z *= Math.exp(-dt * 9);
@@ -380,24 +426,27 @@ export function shop({ scene, spawn, walk, kid, actor, view, marker, animate, ne
       if (phase === "eat" || happy) {
         const jump = happy
           ? Math.abs(Math.sin(age * 9)) * 0.399
-          : bites
-            ? Math.max(0, 1 - age * 2.3) * 0.223
+          : portion && age > 0.28
+            ? Math.max(0, Math.sin((age - 0.28) * 14)) * 0.173
             : 0;
         kid.root.position.y += jump;
         kitchen.hat.position.y += jump;
+        if (portion) chew();
       }
     }
   }
   function tap(x, y) {
     if (phase === "pick") near(x, y, [{ x: 1.22, y: 1, z: 1.8, r: 1.754, action: checkout }]);
-    else if (phase === "mix") add(remaining - 1);
-    else if (phase === "eat") eat();
+    else if (phase === "mix")
+      near(x, y, [{ x: 1.12, y: 2.43, z: 1.8, r: 2.13, action: () => add(remaining - 1) }]);
+    else if (phase === "eat") near(x, y, [{ x: -2.41, y: 2.79, z: 0.32, r: 1.56, action: eat }]);
   }
   return {
     tick,
     tap,
     enter,
     leave() {
+      clearFood();
       tray.replaceChildren();
       tray.hidden = true;
       delete document.body.dataset.cooking;

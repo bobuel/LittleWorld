@@ -31,11 +31,39 @@
 #targets .area.ingredient:nth-child(2n + 1) {
   animation-delay: -0.38s;
 }
-#targets .food svg {
-  transition: transform 0.2s ease-out;
-}
-#targets .food:enabled:not(.packed):active {
+
+#targets .food:enabled:not(.packed, .dish):active {
   scale: 0.84;
+}
+#targets .dish:active {
+  scale: 1;
+}
+#targets .dish .mouthful {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+body[data-cooking="yum"] .dish::after {
+  content: "♥";
+  position: absolute;
+  color: #ff4763;
+  font: bold calc(var(--size)*0.34)/1 system-ui;
+  bottom: 86%;
+  left: -9%;
+  filter: drop-shadow(0 2px 1px #ab295549);
+  animation: yum 1.2s ease-out both;
+}
+@keyframes yum {
+  0% {
+    transform: translateY(40%) scale(0.15);
+  }
+  40% {
+    transform: translateY(-15%) scale(1);
+  }
+  100% {
+    transform: translateY(-84%) scale(0.65);
+    opacity: 0;
+  }
 }
 @media (max-height: 510px) {
   #rail,

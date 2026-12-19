@@ -1,7 +1,7 @@
 import * as T from "../vendor/three.js";
 import { person, hoop } from "../src/toys.js";
 import { step, clamp, distance } from "../src/routes.js";
-import { notes, unlock, mute, quiet } from "../src/audio.js";
+import { notes, unlock, mute, quiet, isMuted } from "./sound.js";
 import { icon } from "../src/icons.js";
 import { world } from "./world.js";
 
@@ -101,6 +101,7 @@ function travel(to) {
       });
 }
 function switchTo(to, from) {
+  quiet();
   active?.leave();
   targets.replaceChildren();
   place = to;
@@ -259,13 +260,17 @@ for (const [id, s] of Object.entries({
 }))
   icon($(id), s);
 $("world").onclick = () => (place === "world" ? active.back() : travel("world"));
-$("sound").onclick = () => {
-  const off = mute();
+function showSound(off) {
   icon($("sound"), off ? "mute" : "sound");
   $("sound").setAttribute("aria-pressed", String(off));
+}
+showSound(isMuted());
+$("sound").onclick = () => {
+  showSound(mute());
   notes([659, 880]);
 };
 document.addEventListener("pointerdown", unlock, true);
+document.addEventListener("keydown", unlock, true);
 canvas.onpointerdown = (e) => {
   if (!e.isPrimary || journey) return;
   pointer = e.pointerId;

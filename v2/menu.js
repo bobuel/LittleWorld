@@ -127,7 +127,7 @@ export const { foods, meals } = {
       "Cheese slices",
       "salad",
       "assemble",
-      '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-family="salad"><ellipse cx="50" cy="76" rx="46" ry="15" fill="#e4d8bf"/><ellipse cx="50" cy="72" rx="45" ry="15" fill="#fff8e7"/><g data-base="salad-plate"></g><g data-ingredient="cheese" data-remaining="1" opacity="1"><path d="M28 47l9-3m9 9 8-3m9-6 9 3m-33 16 8 1m13-6 8-3M45 39l7 1" stroke="#fff0b4" stroke-width="4" stroke-linecap="round"/></g></svg>',
+      '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-family="salad"><ellipse cx="50" cy="76" rx="46" ry="15" fill="#e4d8bf"/><ellipse cx="50" cy="72" rx="45" ry="15" fill="#fff8e7"/><g data-base="salad-plate"></g><g data-ingredient="cheese" data-remaining="1" opacity="1"><g stroke="#da942b" stroke-width="1.6" fill="#ffcf55"><path d="M17 45 62 34 72 59 26 71Z"/><path d="M28 46 80 50 77 78 25 74Z"/></g><g fill="#edac39"><circle cx="38" cy="57" r="4"/><circle cx="65" cy="66" r="5"/><circle cx="49" cy="68" r="3"/></g></g></svg>',
     ],
     "apple cheese": [
       "Fruit and cheese plate",

@@ -81,11 +81,23 @@ async function meal(ids, name) {
   await at("cooking", "eat");
   await pause(400);
   await snap(name);
-  for (let j = 0; j < 3; j++) {
-    await tap("Eat " + name);
-    await pause(160);
-  }
+  const dish = button("Eat " + name);
+  const full = await dish.innerHTML();
+  if (w < 1000) await p.touchscreen.tap(12, h / 2);
+  else await p.mouse.click(12, h / 2);
+  assert.equal(await dish.innerHTML(), full, "Tapping the background took a bite");
+  await tap("Eat " + name);
+  await p.locator(".mouthful").waitFor({ state: "detached" });
+  assert.notEqual(await dish.innerHTML(), full);
+  await snap(name + "-first");
+  // Quick repeat taps should animate the remaining mouthfuls in order.
+  for (let j = 0; j < 3; j++) await tap("Eat " + name);
+  await at("cooking", "yum");
+  await pause(380);
+  await snap(name + "-empty");
+  assert.equal(await p.locator(".mouthful").count(), 0);
   await at("cooking", "pick");
+  assert.equal(await button("Go to kitchen").count(), 0);
 }
 try {
   await p.goto(url);

@@ -1,6 +1,6 @@
 import { group, box, ball, cyl, bake, vehicle, white, red, sun } from "../src/toys.js";
 import { tree, bush, path, station, cottage, smoke, grass, cherry, wood, sand } from "./kit.js";
-import { notes, greet, quiet } from "../src/audio.js";
+import { notes, greet, quiet, effect } from "./sound.js";
 import { icon } from "../src/icons.js";
 import { clamp, distance } from "../src/routes.js";
 import { stations, length, onRail, depot, rails, locomotive } from "./railway.js";
@@ -186,7 +186,7 @@ export function world({
     boarding,
     exit,
     trainHit;
-  const sound = () => notes([440, 659, 880], 0.231, "triangle");
+  const sound = () => effect("whistle");
   icon(whistle, "horn");
   whistle.onclick = sound;
   const selectors = stations.map(({ name, symbol }, i) => {
@@ -223,12 +223,13 @@ export function world({
     chosen = stations.findIndex((s) => s.id === id);
     walk(route(actor, doors[id]), () => travel(id));
   }
-  function catchTrain(index) {
+  function catchTrain(index, announce = true) {
     if (mode !== "map") return;
     if (returning) index = 0;
+    const chosenBefore = chosen;
     chosen = index;
     returning = index === 0 && stop !== 0;
-    notes([523, 784], 0.122);
+    if (announce && chosenBefore !== index) greet("train", 0);
     // The child can also re-board a train still waiting at a local stop.
     walk(route(actor, doors[stations[index].id]), () => {
       if (index !== stop) {
@@ -240,7 +241,7 @@ export function world({
       walk(platform[index], () => {
         actor.angle = Math.atan2(actor.z - coach.z, coach.x - actor.x);
         display("platform");
-        greet("train", 0);
+        notes([523, 784], 0.122);
       });
     });
   }
@@ -377,7 +378,7 @@ export function world({
         returning = false;
         if (mode === "calling") {
           display("map");
-          catchTrain(0);
+          catchTrain(0, false);
         }
       }
     }

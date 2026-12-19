@@ -14,7 +14,7 @@ import {
   ink,
 } from "../src/toys.js";
 import { station, kitten, fence, tree, bush, wood, grass } from "./kit.js";
-import { notes, greet } from "../src/audio.js";
+import { notes, greet, effect } from "./sound.js";
 import { step, clamp } from "../src/routes.js";
 const $ = (id) => document.getElementById(id);
 
@@ -127,7 +127,7 @@ export function fire({
   bake(yard);
   function siren() {
     alarm = 2.32;
-    notes([587, 784, 587, 784], 0.24, "triangle");
+    effect("siren");
   }
   function reset() {
     truck.path = [];

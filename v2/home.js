@@ -17,7 +17,7 @@ import {
 import { kitten, wood } from "./kit.js";
 import { clamp } from "../src/routes.js";
 import { icon } from "../src/icons.js";
-import { notes } from "../src/audio.js";
+import { notes, effect } from "./sound.js";
 
 export function home({
   scene,
@@ -214,12 +214,13 @@ export function home({
     walk({ x: 0.631, z: 1.331 }, () => {
       play = 4.1;
       actor.angle = 0;
-      notes([494, 622, 554], 0.127, "triangle");
+      effect("meow");
     });
   }
   function whistle() {
     running = !running;
-    notes(running ? [440, 659, 880] : [523, 392], 0.173, "triangle");
+    if (running) effect("whistle");
+    else notes([523, 392], 0.173, "triangle");
   }
   function enter() {
     spawn({ x: -0.584, z: 1.837 }, 1.131);

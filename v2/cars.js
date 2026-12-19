@@ -2,7 +2,7 @@ import * as T from "../vendor/three.js";
 import { town, places } from "../src/town.js";
 import { walk, drive, road, rail, step, clamp, distance, clear } from "../src/routes.js";
 import { person, vehicle, group, ball, hoop, white, glass, sun, blue, red } from "../src/toys.js";
-import { greet, notes, quiet } from "../src/audio.js";
+import { greet, notes, quiet, effect } from "./sound.js";
 import { icon } from "../src/icons.js";
 
 // Cars shares the renderer and walking character with the other places.
@@ -424,7 +424,7 @@ export function cars({ scene, cam, kid }) {
   }
   function horn() {
     if (!ride) return;
-    notes(ride === train ? [440, 659, 880] : [392, 494], ride === train ? 0.31 : 0.135, "triangle");
+    effect(ride === train ? "whistle" : "horn");
     ride.bounce = 0.39;
   }
   function act() {
@@ -447,7 +447,7 @@ export function cars({ scene, cam, kid }) {
       notes([260, 330, 520]);
       burst(c);
     } else if (c.id === "firetruck") notes([392, 523, 659, 784]);
-    else notes([620, 880, 620, 880], 0.23, "triangle");
+    else effect("siren");
   }
   $("map").onclick = () => map(!overview);
   $("exit").onclick = exit;
