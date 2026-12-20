@@ -6,22 +6,28 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
     />
-    <meta name="theme-color" content="#9edc71" />
-    <title>Little World · Cars</title>
+    <meta name="theme-color" content="#5aceda" />
+    <title>Little World · Explore</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.91em' font-size='90'%3E%F0%9F%9A%8C%3C/text%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.91em' font-size='90'%3E%F0%9F%8F%A1%3C/text%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="v2/world.css" />
   </head>
   <body>
-    <canvas aria-label="Little World toy town"></canvas>
-    <div id="loading" role="status">🚍</div>
+    <canvas aria-label="Little World"></canvas>
+    <div id="loading" role="status">🏡</div>
+    <div id="targets"></div>
     <nav id="top">
-      <button id="home" aria-label="Home"></button><button id="map" aria-label="Town map"></button
-      ><button id="sound" aria-label="Sound"></button>
+      <button id="world" aria-label="World map" hidden></button>
+      <button id="map" aria-label="Cars map" hidden></button>
+      <button id="sound" aria-label="Sound"></button>
     </nav>
     <div id="pins"></div>
+    <nav id="rail" aria-label="Train stops" hidden></nav>
+    <button id="whistle" aria-label="Train whistle" hidden></button>
+    <nav id="basket" aria-label="Shopping basket" hidden></nav>
     <button id="board" hidden aria-label="Climb aboard"></button>
     <nav id="ride" hidden>
       <button id="exit" aria-label="Get out"></button>
@@ -29,6 +35,13 @@
       <button id="action"></button>
       <button id="wash" aria-label="Car wash"></button>
     </nav>
-    <script type="module" src="./src/game.js"></script>
+    <nav id="engine" hidden>
+      <button id="out" aria-label="Get out of fire truck"></button>
+      <button id="siren" aria-label="Siren"></button>
+      <button id="hose" aria-label="Spray water"></button>
+      <button id="rescue" aria-label="Rescue kitten"></button>
+    </nav>
+    <div id="veil"></div>
+    <script type="module" src="v2/main.js"></script>
   </body>
 </html>

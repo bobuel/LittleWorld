@@ -60,7 +60,7 @@ async function play(width, height, touch, all) {
     await p.waitForTimeout(750);
     await tap('.pin[aria-label="' + id + '"]');
   };
-  await p.goto(url);
+  await p.goto(new URL("cars.html", url).href);
   await p.locator("#loading").waitFor({ state: "hidden" });
   await p.waitForTimeout(600);
   await shot("opening");

@@ -1,11 +1,11 @@
-// Run from the project root with Node and Playwright. GAME_URL points at v2/.
+// Run from the project root with Node and Playwright. GAME_URL can also point at v2/.
 import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import assert from "node:assert/strict";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const live = process.env.GAME_URL,
-  url = live || "http://localhost/LittleWorld/v2/";
+  url = live || "http://localhost/LittleWorld/";
 const browser = await chromium.launch({ channel: "chrome", args: ["--enable-unsafe-swiftshader"] });
 const errors = [];
 await mkdir("qa", { recursive: true });
@@ -27,7 +27,7 @@ p.on("response", (r) => {
 if (!live)
   await p.route("http://localhost/LittleWorld/**", (r) => {
     let name = new URL(r.request().url()).pathname.slice("/LittleWorld/".length);
-    if (name.endsWith("/")) name += "index.html";
+    if (!name || name.endsWith("/")) name += "index.html";
     const path = resolve(name);
     if (!path.startsWith(process.cwd() + sep)) return r.abort();
     return r.fulfill({ path });

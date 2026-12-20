@@ -5,7 +5,8 @@
     "test": "node --test tests/*.test.js",
     "vendor": "esbuild src/engine.js --bundle --minify --format=esm --outfile=vendor/three.js",
     "dev": "node tests/server.js",
-    "playtest": "node tests/play.js"
+    "playtest": "node v2/journey.mjs",
+    "playtest:cars": "node tests/play.js"
   },
   "devDependencies": {
     "esbuild": "0.25.12",
