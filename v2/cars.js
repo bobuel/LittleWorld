@@ -3,7 +3,7 @@ import { town, places } from "../src/town.js";
 import { walk, drive, road, rail, step, clamp, distance, clear } from "../src/routes.js";
 import { person, vehicle, group, ball, hoop, white, glass, sun, blue, red } from "../src/toys.js";
 import { greet, notes, quiet, effect } from "./sound.js";
-import { icon } from "../src/icons.js";
+import { icon } from "./pictures.js";
 
 // Cars shares the renderer and walking character with the other places.
 export function cars({ scene, cam, kid }) {

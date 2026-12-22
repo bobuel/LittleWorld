@@ -16,7 +16,7 @@ import {
 } from "../src/toys.js";
 import { kitten, wood } from "./kit.js";
 import { clamp } from "../src/routes.js";
-import { icon } from "../src/icons.js";
+import { icon } from "./pictures.js";
 import { notes, effect } from "./sound.js";
 
 export function home({
@@ -132,18 +132,17 @@ export function home({
   const lamp = cyl(scene, sun, 2.29, 2.784, -3.206, 0.717, 0.877, 0.661);
   lamp.material = lamp.material.clone();
   cyl(room, white, 2.29, 2.348, -3.206, 0.73, 0.082);
-  for (let i = 0; i < 3; i++)
-    box(
-      room,
-      [red, sun, aqua][i],
-      3.99 + (i === 2 ? 0.317 : i * 0.662),
-      0.351 + (i === 2 ? 0.673 : 0),
-      -0.865,
-      0.666,
-      0.666,
-      0.666,
-      0.067,
-    );
+  const blocks = [red, sun, aqua].map((paint) =>
+    box(scene, paint, 0, 0, -0.865, 0.666, 0.666, 0.666, 0.067),
+  );
+  let tower = false,
+    stacking = 0;
+  function stack() {
+    if (stacking > 0) return;
+    tower = !tower;
+    stacking = 0.84;
+    notes(tower ? [392, 523, 659] : [659, 523, 392], 0.165);
+  }
   const rug = cyl(floor, 0xe55450, 0, 0.02, 1.448, 3.389, 0.049);
   rug.scale.z *= 0.591;
   const trim = hoop(floor, white, 0, 0.046, 1.448, 3.036, 0.053);
@@ -229,7 +228,8 @@ export function home({
     bedMarker = marker("Bed", { x: -3.755, y: 3.97, z: -2.718 }, nap, "🌙", 58);
     marker("Lamp", { x: 2.288, y: 3.991, z: -3.21 }, toggle, "💡", 58);
     marker("Play with kitten", { x: 2.641, y: 0.695, z: 1.746 }, playCat, null, 2.24);
-    marker("Run toy train", { x: 0, y: 0.22, z: 3.907 }, whistle, null, 1.686);
+    marker("Stack blocks", { x: 4.15, y: 0.94, z: -0.865 }, stack, null, 2.04);
+    marker("Run toy train", train.root.position, whistle, null, 1.89);
   }
   function tap(x, y) {
     if (
@@ -243,7 +243,7 @@ export function home({
     )
       return;
     const p = ground(x, y);
-    if (p.z > 2.92) return whistle();
+    if (p.z > 2.92 && p.z < 5.77 && Math.abs(p.x) < 4.82) return whistle();
     wake();
     walk({
       x: clamp(p.x, -4.819, 4.777),
@@ -270,6 +270,19 @@ export function home({
     lamp.material.emissive.set(night ? 0xffc82f : 0x220800);
     stars.visible = night;
 
+    stacking = Math.max(0, stacking - dt);
+    blocks.forEach((cube, i) => {
+      // Lift each cube in order. Reverse the order when knocking the tower down.
+      const u = clamp((0.84 - stacking - (tower ? i : 2 - i) * 0.17) / 0.5, 0, 1);
+      const rise = tower ? u : 1 - u;
+      const hop = Math.sin(Math.PI * u);
+      cube.position.set(
+        3.34 + i * 0.81 + (0.81 - i * 0.81) * rise,
+        0.351 + 0.67 * i * rise + hop * (0.32 + 0.36 * i),
+        -0.865,
+      );
+      cube.rotation.z = hop * (1 - i) * 0.47;
+    });
     if (running) phase += dt * 1.853;
     train.root.position.set(Math.cos(phase) * 3.847, 0.159, 3.966 + Math.sin(phase));
     train.root.rotation.y = Math.atan2(-Math.cos(phase), -Math.sin(phase) * 3.84);

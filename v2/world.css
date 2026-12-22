@@ -21,9 +21,43 @@
     0 4px 0 #f88917,
     0 6px 12px #28365366;
 }
-#targets .area.walking {
-  outline: 3px dashed #fff8b8;
-  outline-offset: 4px;
+#targets .marker.destination {
+  pointer-events: none;
+  background: #fff9db;
+  animation: pop-in 0.2s ease-out;
+}
+#targets .marker.alight {
+  background: #e4fff0;
+  border-color: #fff;
+  box-shadow:
+    0 4px #12ab76,
+    0 7px 12px #20406040;
+}
+#targets .marker.alight::after {
+  border-top-color: #12ab76;
+}
+#rail .chosen {
+  translate: 0 -5px;
+}
+#rail button {
+  transition:
+    translate 0.2s ease,
+    scale 0.14s;
+}
+#basket button svg,
+#rail button svg {
+  width: 83%;
+  height: 83%;
+}
+@keyframes pop-in {
+  from {
+    scale: 0.65;
+    opacity: 0.25;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
 }
 #targets .area.ingredient {
   animation: hop 0.81s ease-in-out infinite alternate;

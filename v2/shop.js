@@ -16,7 +16,7 @@ import {
 import { canopy } from "./market-model.js";
 import { bush, wood, tree, kitten } from "./kit.js";
 import { serve } from "./serving.js";
-import { icon } from "../src/icons.js";
+import { icon } from "./pictures.js";
 import { notes, effect, mealName, quiet } from "./sound.js";
 import { foods, meals } from "./menu.js";
 
@@ -154,6 +154,8 @@ export function shop({ scene, spawn, project, kid, actor, view, marker, animate,
     remaining = 0,
     bites = 0,
     queued = 0,
+    petButton,
+    purr = 0,
     portion,
     takeBite,
     result,
@@ -190,6 +192,7 @@ export function shop({ scene, spawn, project, kid, actor, view, marker, animate,
       mixing = phase === "mix",
       served = phase === "eat";
     market.o.visible = shopping;
+    petButton.hidden = !shopping;
     kitchen.o.visible = !shopping;
     for (const [index, id] of pantry.entries()) {
       const b = cards[index],
@@ -377,6 +380,16 @@ export function shop({ scene, spawn, project, kid, actor, view, marker, animate,
     );
     dish = art("Eat dish", { x: 1.119, y: 2.478, z: 1.743 }, eat, 4.169, "");
     dish.classList.add("dish");
+    petButton = marker(
+      "Pet shop kitten",
+      { x: 3.682, y: 0.69, z: -0.469 },
+      () => {
+        purr = 0.76;
+        effect("meow");
+      },
+      null,
+      1.37,
+    );
     reset();
   }
   function tick(dt, t) {
@@ -405,7 +418,9 @@ export function shop({ scene, spawn, project, kid, actor, view, marker, animate,
     animate(dt, t);
     if (shopping) {
       market.cart.rotation.z *= Math.exp(-dt * 9);
+      purr = Math.max(0, purr - dt);
       market.cat.rotation.y = 0.245 * Math.sin(t * 1.606);
+      market.cat.position.y = 0.016 + purr * 0.79 * Math.abs(Math.sin(purr * 8.27));
     } else {
       const cooking = phase === "cook",
         happy = phase === "yum";

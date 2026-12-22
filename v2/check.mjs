@@ -1,4 +1,4 @@
-// Run with Node and Playwright from the project root. GAME_URL is the v2 release URL.
+// Run with Node and Playwright from the project root. GAME_URL can point to either town URL.
 import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 import { resolve, sep } from "node:path";
@@ -65,6 +65,8 @@ async function play(width, height, full) {
     await snap("map");
     await tap("#sound");
     await tap("#sound");
+    await label("Rock the boat");
+    await label("Play with ducks");
     await label("Cars");
     await p.waitForTimeout(340);
     await label("Firehouse"); // Redirect while walking.
@@ -78,7 +80,10 @@ async function play(width, height, full) {
     await tap("#rescue");
     await p.waitForTimeout(1980);
     await snap("ladder");
-    await p.waitForTimeout(2310);
+    await tap("#rescue");
+    await p.getByLabel("Pet rescued kitten").waitFor({ state: "visible", timeout: 6000 });
+    await label("Pet rescued kitten");
+    await p.waitForTimeout(210);
     await snap("saved");
     await label("Ring bell and restart");
     await p.getByLabel("Kitten in tree").waitFor({ state: "visible", timeout: 3200 });
@@ -88,6 +93,10 @@ async function play(width, height, full) {
     await label("Home");
     await at("home");
     await snap("room");
+    await label("Stack blocks");
+    await p.waitForTimeout(1260);
+    await snap("blocks");
+    await label("Stack blocks");
     await label("Run toy train");
     await label("Play with kitten");
     await p.waitForTimeout(1100);

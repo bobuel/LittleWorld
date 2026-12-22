@@ -2,7 +2,7 @@ import * as T from "../vendor/three.js";
 import { person, hoop } from "../src/toys.js";
 import { step, clamp, distance } from "../src/routes.js";
 import { notes, unlock, mute, quiet, isMuted } from "./sound.js";
-import { icon } from "../src/icons.js";
+import { icon } from "./pictures.js";
 import { world } from "./world.js";
 
 const $ = (id) => document.getElementById(id);

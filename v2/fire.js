@@ -120,10 +120,11 @@ export function fire({
     stage = 0,
     flame = 1,
     saved = false,
+    purr = 0,
     alarm = 0,
     call = 0,
     ladder = 0;
-  let arrow, fireButton, catButton, bellButton;
+  let arrow, fireButton, catButton, bellButton, petButton;
   bake(yard);
   function siren() {
     alarm = 2.32;
@@ -137,7 +138,7 @@ export function fire({
     job = null;
     flame = 1;
     saved = false;
-    stage = alarm = ladder = 0;
+    stage = alarm = ladder = purr = 0;
     kid.root.visible = true;
     spawn({ x: -3.04, z: 2.658 }, 1.106);
     $("engine").hidden = true;
@@ -166,6 +167,16 @@ export function fire({
       60,
     );
     bellButton = marker("Ring bell and restart", { x: 0.29, y: 3.559, z: -2.957 }, ring, "🔔", 54);
+    petButton = marker(
+      "Pet rescued kitten",
+      cat.position,
+      () => {
+        effect("meow");
+        purr = 0.76;
+      },
+      null,
+      1.44,
+    );
     arrow.hidden = true;
   }
   function ring() {
@@ -210,6 +221,7 @@ export function fire({
     actor.angle = -Math.PI / 2;
   }
   function dispatch(type) {
+    if (job === type) return;
     if (!driver) {
       approach(type);
       return;
@@ -310,13 +322,16 @@ export function fire({
     const u = saved ? 1 : climbing ? clamp((stage - 0.892) / 2.014, 0, 1) : 0;
     const descend = Math.min(1, u * 1.5),
       hop = Math.max(0, u * 3 - 2);
+    purr = Math.max(0, purr - dt);
+    petButton.hidden = !saved;
     cat.position.set(
       3.124 - 2.947 * descend + 1.376 * hop,
       2.48 -
         0.693 * descend -
         1.704 * hop +
         0.294 * Math.sin(Math.PI * hop) +
-        0.05 * Math.sin(t * 8),
+        0.05 * Math.sin(t * 8) +
+        (saved ? purr * 0.79 * Math.abs(Math.sin(purr * 8.27)) : 0),
       -2.307 + 1.32 * descend + 1.333 * hop,
     );
     cat.rotation.y = 0.176 * Math.cos(t * 2);

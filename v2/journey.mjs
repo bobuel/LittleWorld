@@ -107,7 +107,13 @@ try {
   await at("rail", "platform");
   await pause(950);
   await snap("platform");
+  // Missing the train should leave the child on the platform.
+  const tapWater = () => (w < 1000 ? p.touchscreen.tap(14, h * 0.29) : p.mouse.click(14, h * 0.29));
+  await tapWater();
+  await pause(150);
+  assert.equal(await p.locator("body").getAttribute("data-rail"), "platform");
   await ride("Shop & Cook", "shop");
+  await tap("Pet shop kitten");
   await tap("bread");
   await tap("Remove bread");
   await meal(["tomato", "cheese", "dough"], "Pizza");
@@ -140,6 +146,9 @@ try {
   await tap("Board train");
   await at("rail", "ride");
   await at("rail", "stopped");
+  await tapWater();
+  await pause(150);
+  assert.equal(await p.locator("body").getAttribute("data-rail"), "stopped");
   assert.equal(
     await button("Get off train").getAttribute("aria-description"),
     "Get off at Shop & Cook",

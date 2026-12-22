@@ -1,7 +1,8 @@
+import { InstancedMesh, SphereGeometry, MeshBasicMaterial, Matrix4 } from "../vendor/three.js";
 import { group, box, ball, cyl, bake, vehicle, white, red, sun } from "../src/toys.js";
 import { tree, bush, path, station, cottage, smoke, grass, cherry, wood, sand } from "./kit.js";
 import { notes, greet, quiet, effect } from "./sound.js";
-import { icon } from "../src/icons.js";
+import { icon } from "./pictures.js";
 import { clamp, distance } from "../src/routes.js";
 import { stations, length, onRail, depot, rails, locomotive } from "./railway.js";
 import { market } from "./market-model.js";
@@ -71,6 +72,41 @@ function route(start, goal) {
       }
     }
   }
+}
+// Work back from the door so the dots stay put as the walker catches up.
+function steppingStones(scene) {
+  const dots = new InstancedMesh(
+    new SphereGeometry(1, 10, 6),
+    new MeshBasicMaterial({ color: 0x088eb6 }),
+    48,
+  );
+  const matrix = new Matrix4();
+  dots.frustumCulled = false;
+  scene.add(dots);
+  return (walker, t) => {
+    dots.count = 0;
+    let offset = 0;
+    for (let i = walker.path.length - 1; i >= 0; i--) {
+      const start = walker.path[i],
+        end = walker.path[i - 1] || walker;
+      const span = distance(start, end);
+      while (offset < span && dots.count < 48) {
+        const r = dots.count ? 0.136 + 0.023 * Math.sin(6 * t + dots.count * 0.63) : 0.23;
+        matrix
+          .makeScale(r, 0.048, r)
+          .setPosition(
+            start.x + ((end.x - start.x) * offset) / span,
+            0.073,
+            start.z + ((end.z - start.z) * offset) / span,
+          );
+        dots.setMatrixAt(dots.count++, matrix);
+        offset += 0.65;
+      }
+      offset -= span;
+    }
+    dots.visible = dots.count > 0;
+    if (dots.visible) dots.instanceMatrix.needsUpdate = true;
+  };
 }
 export function world({
   scene,
@@ -161,7 +197,8 @@ export function world({
   for (let i = 0; i < 8; i++)
     box(boat, i % 2 ? white : sun, 0.047 * i, 1.67 - 0.145 * i, 0, 0.114 + i * 0.081, 0.151, 0.068);
   bake(boat);
-  for (const x of [-13.758, 13.758]) {
+  boat.scale.setScalar(1.25);
+  for (const x of [-14.7, 14.7]) {
     const rock = group(land, x, -0.75, -4.434);
     ball(rock, grass, 0, 0, 0, 3.44, 0.784, 2.648);
     for (let i = -1; i <= 1; i++) tree(rock, 1.315 * i, 0, 0.88 + 0.14 * i, 0x34a669);
@@ -169,9 +206,21 @@ export function world({
   bake(land);
   bake(decor);
   const train = locomotive(scene);
+  const trace = steppingStones(scene);
+  let splash = 0,
+    rock = 0;
+  function splashPond() {
+    splash = 1.28;
+    notes([392, 310, 392, 310], 0.118, "triangle");
+  }
+  function sail() {
+    rock = 1.4;
+    effect("horn");
+  }
   const rail = document.getElementById("rail"),
     whistle = document.getElementById("whistle"),
     worldButton = document.getElementById("world");
+  const goal = { x: 0, y: 0, z: 0 };
   const spots = {},
     coach = { x: 0, y: 1.27, z: -11.85 },
     cue = { ...coach, y: 3.987 };
@@ -185,7 +234,10 @@ export function world({
     chosen = -1,
     boarding,
     exit,
-    trainHit;
+    trainHit,
+    duckHit,
+    boatHit,
+    destinationPin;
   const sound = () => effect("whistle");
   icon(whistle, "horn");
   whistle.onclick = sound;
@@ -203,6 +255,7 @@ export function world({
     const riding = mode === "ride" || mode === "stopped";
     rail.hidden = whistle.hidden = !riding;
     worldButton.hidden = mode === "map";
+    duckHit.hidden = boatHit.hidden = mode !== "map";
     for (const b of Object.values(spots)) b.hidden = mode !== "map";
     boarding.hidden = mode !== "platform";
     exit.hidden = mode !== "stopped";
@@ -303,44 +356,53 @@ export function world({
     else sound();
   }
   function enter(from) {
-    spawn(doors[from], 1.037);
+    spawn(doors[from], 1.22);
     chosen = -1;
     close = 0;
     for (const { name, id } of stations) {
       const [x, z] = buildings[id];
       spots[id] = marker(
         name,
-        { x, y: 1.472, z: z + 0.544 },
+        { x, y: id === "trains" ? 2.55 : 1.472, z: z + 0.544 },
         () => visit(id),
         null,
         id === "trains" ? 5.283 : 4.6,
       );
     }
+    duckHit = marker("Play with ducks", pond.position, splashPond, null, 2.1);
+    boatHit = marker("Rock the boat", boat.position, sail, null, 2.3);
     trainHit = marker("Passenger train", coach, touchTrain, null, 2.185);
+    destinationPin = marker("Walking to destination", goal, () => {}, "board", 54);
+    destinationPin.tabIndex = -1;
+    destinationPin.setAttribute("aria-hidden", "true");
+    destinationPin.classList.add("destination");
     boarding = marker("Board train", cue, board, "board", 63);
     exit = marker("Get off train", cue, getOff, "exit", 65);
+    exit.classList.add("alight");
     display("map");
   }
   function tap(x, y) {
+    const choices = [];
+    for (const o of train.cars)
+      choices.push({ x: o.position.x, y: 1, z: o.position.z, r: 1.32, action: touchTrain });
     if (mode !== "map") {
-      if (mode === "platform") board();
-      else if (mode === "stopped") getOff();
-      else if (mode === "ride") sound();
+      if (mode === "stopped" || mode === "platform") {
+        const index = mode === "platform" ? chosen : stop;
+        const [x, z] = buildings[stations[index].id];
+        choices.push(
+          { x, y: 1.5, z, r: 3.45, action: touchTrain },
+          { ...platform[index], y: 0.2, r: 1.93, action: touchTrain },
+        );
+      }
+      if (["ride", "stopped", "platform"].includes(mode)) near(x, y, choices);
       return;
     }
-    const choices = [];
     for (const [id, [u, v]] of Object.entries(buildings)) {
       choices.push({ x: u, y: 1.7, z: v, r: 2.645, action: () => visit(id) });
       choices.push({ x: u, y: 0.91, z: v + 2.03, r: 1.979, action: () => visit(id) });
     }
-    for (const o of train.cars)
-      choices.push({ x: o.position.x, y: 1, z: o.position.z, r: 1.32, action: touchTrain });
     if (near(x, y, choices)) return;
     const point = ground(x, y);
-    if (distance(point, pond.position) < 1.249) {
-      notes([392, 310, 392, 310], 0.118, "triangle");
-      return;
-    }
     chosen = -1;
     walk(route(actor, point));
   }
@@ -394,14 +456,26 @@ export function world({
     const blend = (a, b) => a + (b - a) * close;
     view(
       blend(18.959, 8.521),
-      blend(28.41, 10.577),
+      blend(30.64, 10.577),
       blend(0.841, 0.612),
-      blend(-0.982, p.z - 0.473),
+      blend(1.64, p.z - 0.473),
       0.027 + close * 0.087 * p.x,
       actor,
       p.x * close,
     );
+    const showingGoal = mode === "map" && chosen >= 0 && actor.path.length > 0;
+    destinationPin.hidden = !showingGoal;
+    if (showingGoal) {
+      const station = stations[chosen];
+      if (destinationPin.dataset.place !== station.id) {
+        destinationPin.dataset.place = station.id;
+        icon(destinationPin, station.symbol);
+      }
+      const [x, z] = buildings[station.id];
+      Object.assign(goal, { x, y: station.id === "trains" ? 5.5 : 4.9, z });
+    }
     animate(dt, t, mode === "map" ? 7.42 : 3.643);
+    trace(actor, t);
     if (riding) {
       kid.root.position.set(p.x, 0.631, p.z);
       kid.root.rotation.y = 0.027 + close * 0.087 * p.x;
@@ -409,19 +483,22 @@ export function world({
     } else if (mode === "boarding" || mode === "leaving") {
       kid.root.position.y = 0.071 + 0.581 * clamp(1 - distance(actor, p) / 1.29, 0, 1);
     }
-    if (mode === "map" && chosen >= 0) spots[stations[chosen].id].classList.add("walking");
-    for (const [id, b] of Object.entries(spots))
-      if (stations[chosen]?.id !== id) b.classList.remove("walking");
+    if (mode === "map") kid.root.scale.setScalar(1.22);
+    else if (mode === "entering") kid.root.scale.setScalar(1.22 - 0.22 * close);
+    splash = Math.max(0, splash - dt);
+    rock = Math.max(0, rock - dt);
     chimney(t);
     boat.position.x = Math.sin(0.244 * t) * 5.127;
-    boat.rotation.z = 0.075 * Math.sin(2 * t);
+    boat.rotation.z = 0.075 * Math.sin(2 * t) + rock * 0.24 * Math.sin(rock * 12);
+    boat.position.y = -0.79 + rock * 0.37 * Math.abs(Math.sin(rock * 7));
     ripple.forEach((m, i) => (m.position.y = -0.82 + 0.037 * Math.sin(t * 1.62 + i)));
     bus.root.position.x = -3.76 + 0.32 * Math.sin(t * 1.344);
     truck.special.rotation.z = 0.369 + 0.198 * Math.sin(t * 1.72);
     truck.flash.visible = Math.sin(t * 3.72) > 0.03;
     ducks.forEach((d, i) => {
       const a = t * 0.74 - i * 0.848;
-      d.position.set(4.21 + Math.sin(a) * 0.815, 0.075, 1.48 + Math.cos(a) * 0.504);
+      const jump = Math.max(0, Math.sin((1.28 - splash) * 7 - i * 1.2)) * splash;
+      d.position.set(4.21 + Math.sin(a) * 0.815, 0.075 + jump * 0.68, 1.48 + Math.cos(a) * 0.504);
       d.rotation.y = a;
     });
   }
