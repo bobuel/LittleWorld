@@ -1,3 +1,29 @@
+#tools {
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 10px 12px;
+  background: #1c435b69;
+  border-radius: 42px;
+}
+#tools button:last-child {
+  background: #fff2a8;
+}
+#targets .marker.guide {
+  background: #ffed8e;
+  animation: hop 0.7s ease-in-out alternate infinite;
+}
+#targets .marker.spare {
+  background: #c6f1ff;
+}
+@media (max-height: 500px) {
+  #tools {
+    left: max(12px, env(safe-area-inset-left));
+    transform: none;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    --s: 46px;
+  }
+}
 #rail,
 #basket {
   left: 50%;
@@ -8,6 +34,11 @@
   background: #1c435b69;
   border-radius: 40px;
   --s: clamp(45px, 15vw, 66px);
+}
+#rail {
+  --s: clamp(44px, 13.45vw, 66px);
+  gap: clamp(3px, 1.2vw, 10px);
+  padding-inline: 7px;
 }
 #whistle {
   position: fixed;

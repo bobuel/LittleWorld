@@ -155,6 +155,15 @@ export function effect(name) {
   } else if (name === "bite") {
     play(0, 0.15, 310, 119, 0.101, "triangle");
     play(0.073, 0.13, 485, 184, 0.084, "triangle");
+  } else if (name === "dig") {
+    play(0, 0.49, 99, 216, 0.092, "triangle");
+    for (let i = 0; i < 5; i++) play(0.43 + i * 0.061, 0.127, 174 + i * 32, 80, 0.074, "triangle");
+  } else if (name === "lift") {
+    play(0, 0.68, 142, 360, 0.059, "triangle");
+    play(0.1, 0.47, 268, 616, 0.028);
+  } else if (name === "clunk") {
+    play(0, 0.25, 245, 76, 0.107, "triangle");
+    play(0.095, 0.15, 325, 183, 0.069, "triangle");
   } else if (name === "blend") {
     for (let i = 0; i < 4; i++) play(0.36 * i, 0.72, 135, 284, 0.081, "triangle");
   } else if (name === "stir") {

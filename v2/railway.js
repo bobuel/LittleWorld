@@ -26,10 +26,11 @@ const pieces = [short, arc, long, arc, 2 * short, arc, long, arc, short];
 export const length = pieces.reduce((n, k) => n + k, 0);
 export const stations = [
   { id: "trains", symbol: "🚂", name: "Trains", at: 0 },
-  { id: "fire", symbol: "🚒", name: "Firehouse", at: short + arc + 8.75 },
+  { id: "fire", symbol: "🚒", name: "Firehouse", at: short + arc + 6.5 },
   { id: "shop", symbol: "market", name: "Shop & Cook", at: length / 2 - 3.62 },
   { id: "home", symbol: "home", name: "Home", at: length / 2 + 3.62 },
-  { id: "cars", symbol: "🚍", name: "Cars", at: length - short - arc - 8.75 },
+  { id: "construction", symbol: "digger", name: "Construction", at: length - short - arc - 11.92 },
+  { id: "cars", symbol: "🚍", name: "Cars", at: length - short - arc - 6.5 },
 ];
 export function onRail(distance) {
   let x = 0,

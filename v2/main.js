@@ -78,6 +78,7 @@ const load = {
   home: () => import("./home.js"),
   fire: () => import("./fire.js"),
   shop: () => import("./shop.js"),
+  construction: () => import("./construction.js"),
 };
 function travel(to) {
   if (journey || to === place) return;
@@ -111,7 +112,14 @@ function switchTo(to, from) {
   $("map").hidden = to !== "cars";
   canvas.setAttribute(
     "aria-label",
-    { world: "World map", cars: "Cars", home: "Home", fire: "Firehouse", shop: "Shop & Cook" }[to],
+    {
+      world: "World map",
+      cars: "Cars",
+      home: "Home",
+      fire: "Firehouse",
+      shop: "Shop & Cook",
+      construction: "Construction",
+    }[to],
   );
   active.scene.add(kid.root);
   kid.root.visible = true;

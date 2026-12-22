@@ -6,28 +6,34 @@ import { icon } from "./pictures.js";
 import { clamp, distance } from "../src/routes.js";
 import { stations, length, onRail, depot, rails, locomotive } from "./railway.js";
 import { market } from "./market-model.js";
+import { excavator } from "./excavator.js";
 
 const buildings = {
   trains: [0, -14.8],
-  fire: [3.76, -4.28],
-  cars: [-3.76, -4.28],
-  shop: [3.62, 6.076],
-  home: [-3.62, 6.076],
+  fire: [3.76, -6.53],
+  cars: [-3.76, -6.53],
+  construction: [-3.65, 0.5],
+  shop: [3.62, 6.72],
+  home: [-3.62, 6.72],
 };
 const doors = {
   trains: { x: 0, z: -7.763 },
-  fire: { x: 3.76, z: -0.65 },
-  cars: { x: -3.76, z: -0.65 },
-  home: { x: -3.62, z: 8.883 },
-  shop: { x: 3.62, z: 8.883 },
+  fire: { x: 3.76, z: -2.9 },
+  cars: { x: -3.76, z: -2.9 },
+  construction: { x: -3.65, z: 2.52 },
+  home: { x: -3.62, z: 9.53 },
+  shop: { x: 3.62, z: 9.53 },
 };
-const fork = { x: 0, z: -0.65 },
-  bend = { x: 0, z: 8.883 };
+const fork = { x: 0, z: -2.9 },
+  junction = { x: 0, z: 2.52 },
+  bend = { x: 0, z: 9.53 };
 const streets = [
   [fork, doors.fire],
   [fork, doors.cars],
   [fork, doors.trains],
-  [fork, bend],
+  [fork, junction],
+  [junction, doors.construction],
+  [junction, bend],
   [bend, doors.home],
   [bend, doors.shop],
 ];
@@ -133,24 +139,35 @@ export function world({
   for (const [id, [x, z]] of Object.entries(buildings)) {
     if (id === "trains") continue;
     const base = group(decor, x, 0, z);
+    if (id === "construction") {
+      box(base, sand, 0, 0.008, 0, 5.06, 0.09, 3.04, 0.045);
+      for (let i = 0; i < 4; i++)
+        ball(base, 0xca823e, 1.32 + i * 0.19, 0.06, 0.38, 0.58, 0.28 + 0.14 * Math.sin(i), 0.52);
+      continue;
+    }
     if (id === "home") cottage(base);
     else if (id === "shop") market(base);
     else {
+      base.position.z += 0.541;
+      base.scale.setScalar(0.852);
       station(base, id === "fire");
       box(base, 0x959faa, 0, 0.024, 2.536, 5.076, 0.054, 1.975, 0.024);
     }
     for (const s of [-1, 1]) bush(base, 2.282 * s, 1.54, 0.371);
   }
-  const chimney = smoke(scene, -5.04, 3.58, 5.65);
+  const digger = excavator(scene);
+  digger.root.position.set(-4.67, 0.06, 0.63);
+  digger.root.scale.setScalar(0.671);
+  const chimney = smoke(scene, -5.04, 3.58, 6.294);
   const bus = vehicle(scene, "bus"),
     truck = vehicle(scene, "firetruck");
   for (const [v, x] of [
     [bus, -3.76],
     [truck, 3.76],
   ]) {
-    v.root.position.set(x, 0.06, -1.974);
+    v.root.position.set(x, 0.06, -3.971);
     v.root.rotation.y = x < 0 ? -0.206 : -0.451;
-    v.root.scale.setScalar(0.913);
+    v.root.scale.setScalar(0.824);
   }
   const pond = group(land, 4.208, 0.023, 1.48);
   ball(pond, 0x53cfea, 0, 0, 0, 1.33, 0.042, 0.836);
@@ -158,8 +175,7 @@ export function world({
     [-5.76, -14.85, 1.34],
     [-4.03, -15.35, 0.843],
     [5.218, -14.86, 1.167],
-    [-4.87, 1.21, 0.82],
-    [-5.612, 2.597, 0.534],
+    [-5.63, -1.44, 0.67],
     [5.833, 3.016, 0.566],
     [-5.414, 13.934, 0.56],
     [5.455, 13.966, 0.616],
@@ -488,6 +504,7 @@ export function world({
     splash = Math.max(0, splash - dt);
     rock = Math.max(0, rock - dt);
     chimney(t);
+    digger.reach(3.55, 1.01 + 0.5 * Math.cos(t * 1.46), 0.12, 0);
     boat.position.x = Math.sin(0.244 * t) * 5.127;
     boat.rotation.z = 0.075 * Math.sin(2 * t) + rock * 0.24 * Math.sin(rock * 12);
     boat.position.y = -0.79 + rock * 0.37 * Math.abs(Math.sin(rock * 7));

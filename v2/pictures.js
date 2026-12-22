@@ -4,6 +4,15 @@ import { icon as standardIcon } from "../src/icons.js";
 const wheels =
   '<g fill="#31435a"><circle cx="13" cy="37" r="5"/><circle cx="35" cy="37" r="5"/></g><path d="M13 37h.1M35 37h.1" stroke="white" stroke-width="4"/>';
 const pictures = {
+  digger:
+    '<rect x="2" y="32" width="29" height="10" rx="5" fill="#586783"/><path d="M8 37h.1m7 0h.1m7 0h.1" stroke="#ffbf2e" stroke-width="4"/><path fill="#ffbe1b" d="M4 31v-9h4V11h13v11h5v9z"/><path fill="#8defef" d="M9 12h10v10H9z"/><path fill="#ffbe1b" d="m20 25 10-21h4l10 20-5 2-7-14-8 17z"/><path d="m43 22 2 11H33l5-9z" fill="#526482"/>',
+  scoop:
+    '<path fill="#ffbe23" d="M27 5h9l-2 19h-8z"/><path fill="#526684" d="M33 16q13 6 8 20H14L4 28l13 1z"/><path d="m16 35-5 6m13-5-3 6m11-6-1 6"/><path fill="#c78542" d="m4 27 7-9 6 1 6 6-5 5z"/>',
+  hook: '<path d="M18 2v11m12-11v11" stroke-width="4"/><path fill="#ffc01c" d="M11 10h26v12l-8 6H19l-8-6z"/><path d="m19 11-6 10m15-10-9 15m17-13-7 13" stroke-width="4"/><path d="M24 29c0 7 7 1 7 9 0 9-16 9-16-1" fill="none" stroke-width="5"/>',
+  again:
+    '<path fill="#1bca9b" d="M12 12C28-3 48 11 44 29 40 47 13 50 5 32l8-4c4 10 19 9 22-1 3-11-9-17-17-10l6 6H5V5z"/>',
+  place:
+    '<path fill="#29ce89" d="M18 3h12v15h10L24 34 8 18h10z"/><path d="M6 32v9h36v-9" fill="none" stroke-width="5"/>',
   "🐱": '<path fill="#ffad36" d="M6 22 5 6l13 7q6-2 12 0l13-7-1 16c9 27-45 27-36 0z"/><path fill="#ffecca" stroke="none" d="M12 30q6-7 12-2 6-5 12 2-12 18-24 0"/><path d="M16 22v2m16-2v2" stroke-width="4"/><path d="M21 27h6l-3 3z" stroke="#c95243" fill="#f27968"/><path d="M24 30q-3 5-6 1m6-1q3 5 6 1M4 28h6m-5 7 6-2m33-5h-6m5 7-6-2" fill="none"/>',
   "🔔": '<circle cx="24" cy="9" r="5" fill="#ff9836"/><circle cx="24" cy="37" r="7" fill="#ed8a35"/><path d="M5 36q0-5 5-8l1-8c2-16 24-16 26 0l1 8q5 3 5 8z" fill="#ffbf17"/><path d="M17 23q0-5 4-7" stroke="white" stroke-width="4" fill="none"/>',
   "💡": '<path d="M17 32Q2 18 13 8c13-12 37 4 18 24z" fill="#ffdb43"/><path d="M18 32h12v8H18z" fill="#6ab6d3"/><path d="M22 43h4M3 17h2m38 0h2M7 3l3 3m31-3-3 3"/><path d="M16 17q0-4 5-6" fill="none" stroke="white" stroke-width="4"/>',
