@@ -13,7 +13,12 @@
   background: #ffed8e;
   animation: hop 0.7s ease-in-out alternate infinite;
 }
-#targets .marker.spare {
+#targets .marker.hover {
+  background: #96ffc5;
+  scale: 1.16;
+  box-shadow: 0 4px #12ab76, 0 0 0 6px #ffffff9c;
+}
+#targets .marker.spare:not(.hover) {
   background: #c6f1ff;
 }
 @media (max-height: 500px) {

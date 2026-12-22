@@ -280,7 +280,7 @@ $("sound").onclick = () => {
 document.addEventListener("pointerdown", unlock, true);
 document.addEventListener("keydown", unlock, true);
 canvas.onpointerdown = (e) => {
-  if (!e.isPrimary || journey) return;
+  if (!e.isPrimary || journey || active.grab?.(e)) return;
   pointer = e.pointerId;
   canvas.setPointerCapture(pointer);
 };

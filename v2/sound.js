@@ -161,6 +161,9 @@ export function effect(name) {
   } else if (name === "lift") {
     play(0, 0.68, 142, 360, 0.059, "triangle");
     play(0.1, 0.47, 268, 616, 0.028);
+  } else if (name === "lower") {
+    play(0, 0.57, 340, 128, 0.06, "triangle");
+    play(0.057, 0.45, 572, 229, 0.028);
   } else if (name === "clunk") {
     play(0, 0.25, 245, 76, 0.107, "triangle");
     play(0.095, 0.15, 325, 183, 0.069, "triangle");
