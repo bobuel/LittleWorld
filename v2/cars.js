@@ -2,7 +2,7 @@ import * as T from "../vendor/three.js";
 import { town, places } from "../src/town.js";
 import { walk, drive, road, rail, step, clamp, distance, clear } from "../src/routes.js";
 import { person, vehicle, group, ball, hoop, white, glass, sun, blue, red } from "../src/toys.js";
-import { greet, notes, quiet, effect } from "./sound.js";
+import { greet, quiet, effect } from "./sound.js";
 import { icon } from "./pictures.js";
 
 // Cars shares the renderer and walking character with the other places.
@@ -274,7 +274,7 @@ export function cars({ scene, cam, kid }) {
     arrival = () => {
       c.open = true;
       child.angle = Math.atan2(child.z - c.z, c.x - child.x);
-      notes([523, 784]);
+      effect("tap");
       refresh();
     };
   }
@@ -284,7 +284,7 @@ export function cars({ scene, cam, kid }) {
     ride.open = false;
     selected = null;
     child.root.visible = false;
-    notes([523, 659, 784]);
+    effect("door");
     burst(ride);
     refresh();
     if (ride === train) {
@@ -308,7 +308,7 @@ export function cars({ scene, cam, kid }) {
     ride = null;
     collect = 0;
     arrival = null;
-    notes([659, 523]);
+    effect("door");
     refresh();
   }
   function reset() {
@@ -342,31 +342,31 @@ export function cars({ scene, cam, kid }) {
   function wash(c) {
     if (c === train) return;
     c.wash = 3.4;
-    notes([392, 523, 659, 784, 1047], 0.14);
+    effect("spray");
   }
   function stopBus(c) {
     c.open = true;
     c.loaded = false;
     collect = 2.6;
-    notes([523, 659, 784]);
+    effect("door");
   }
   function go(point, name) {
     if (ride === train) {
       trainRunning = true;
       trainWait = 0;
       refresh();
-      notes([440, 659]);
+      effect("ding");
       return;
     }
     if (!ride) {
       cancel();
       child.path = walk(child, point, obstacles());
       signal(child.path.at(-1) || point);
-      notes([540], 0.085);
+      effect("tap");
       if (name)
         arrival = () => {
           burst(child);
-          notes([659, 784]);
+          effect("ding");
         };
       return;
     }
@@ -380,7 +380,7 @@ export function cars({ scene, cam, kid }) {
     makeRoom(c, end);
     c.path = drive(c, end);
     signal(end);
-    notes([330, 494], 0.08);
+    effect("tap");
     arrival = () => {
       if (distance(c, places.wash) < 0.3) {
         c.angle = 0;
@@ -388,7 +388,7 @@ export function cars({ scene, cam, kid }) {
       } else if (c.id === "bus" && distance(c, places.stop) < 0.3) {
         c.angle = Math.PI;
         stopBus(c);
-      } else notes([659, 784]);
+      } else effect("ding");
     };
   }
   function makeRoom(c, end) {
@@ -424,7 +424,13 @@ export function cars({ scene, cam, kid }) {
   }
   function horn() {
     if (!ride) return;
-    effect(ride === train ? "whistle" : "horn");
+    effect(
+      ride === train
+        ? "whistle"
+        : ["bus", "truck", "firetruck"].includes(ride.id)
+          ? "truck"
+          : "horn",
+    );
     ride.bounce = 0.39;
   }
   function act() {
@@ -444,10 +450,10 @@ export function cars({ scene, cam, kid }) {
     c.active = 3.2;
     if (c.id === "truck") {
       c.loaded = !c.loaded;
-      notes([260, 330, 520]);
+      effect("clunk");
       burst(c);
-    } else if (c.id === "firetruck") notes([392, 523, 659, 784]);
-    else effect("siren");
+    } else if (c.id === "firetruck") effect("spray");
+    else effect(c.id === "ambulance" ? "door" : "siren");
   }
   $("map").onclick = () => map(!overview);
   $("exit").onclick = exit;
@@ -478,13 +484,13 @@ export function cars({ scene, cam, kid }) {
     for (const l of lights)
       if (near(l, 1.89, 0.656) < 1) {
         l.index = (l.index + 1) % 3;
-        notes([392 + 130 * l.index]);
+        effect("switch");
         return;
       }
     if (near(places.wash, 1.76, 1.91) < 1) return go(places.wash, "wash");
     if (near({ x: 5.55, z: -2.87 }, 1.22, 1.66) < 1) return go(places.stop, "stop");
     if (near({ x: -6, z: -5.58 }, 0.51, 1.682) < 1) {
-      notes([392, 330, 392, 330], 0.094, "triangle");
+      effect("ducks");
       burst({ x: -6, z: -5.6 });
       return;
     }
@@ -595,7 +601,7 @@ export function cars({ scene, cam, kid }) {
           );
         if (!c.wash) {
           burst(c);
-          notes([784, 988, 1175]);
+          effect("ding");
         }
       }
     }

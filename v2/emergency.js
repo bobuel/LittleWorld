@@ -1,8 +1,8 @@
-import { Vector3 } from "../vendor/three.js";
-import { group, box, ball, bake, vehicle, white, ink, red, blue, sun, glass } from "../src/toys.js";
+import { MeshBasicMaterial, Vector3 } from "../vendor/three.js";
+import { group, box, ball, bake, vehicle, hoop, ink, red, sun, glass } from "../src/toys.js";
 import { clamp } from "../src/routes.js";
 import { park, friend, ward, roadPoint, colors, skin } from "./clinic.js";
-import { effect, notes, greet } from "./sound.js";
+import { effect, greet } from "./sound.js";
 import { icon } from "./pictures.js";
 
 const turns = Math.PI * 2;
@@ -13,7 +13,7 @@ function ease(x, a = 0, b = 1) {
 }
 const calls = [
   { x: -4.08, z: 6.94, angle: turns - 2.31, label: "Help by the pond" },
-  { x: 4.08, z: 6.94, angle: 2.31, label: "Help by the swings" },
+  { x: 4.08, z: 6.94, angle: 2.88, label: "Help by the swings" },
 ];
 const home = { x: -2.98, z: -1.19 };
 const toolSpot = { x: 3.05, y: 3.035, z: 0.45 };
@@ -38,7 +38,19 @@ function passenger(parent, x, color, tone, back) {
   bake(pair);
   return pair;
 }
-export function emergency({ scene, kid, actor, spawn, walk, animate, marker, view, near, ground }) {
+export function emergency({
+  scene,
+  kid,
+  actor,
+  spawn,
+  walk,
+  animate,
+  marker,
+  view,
+  near,
+  ground,
+  project,
+}) {
   const outside = group(scene),
     inside = group(scene);
   const doors = park(outside);
@@ -56,6 +68,17 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
     return h;
   });
   const veil = document.getElementById("veil");
+  const aim = hoop(
+    scene,
+    new MeshBasicMaterial({ color: 0xffe56c, depthTest: false, transparent: true, opacity: 0.92 }),
+    0,
+    0,
+    0,
+    1,
+    0.064,
+  );
+  aim.renderOrder = 10;
+  aim.visible = false;
   const curtain = document.createElement("div");
   curtain.id = "clinic-curtain";
   veil.before(curtain);
@@ -80,7 +103,8 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
     }
   });
   const again = button("Help another patient", "ambulance", nextCall);
-  const rear = new Vector3(),
+  const doorCue = new Vector3(),
+    rear = new Vector3(),
     ramp = new Vector3();
   let stage = "start",
     age = 0,
@@ -93,13 +117,23 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
     pin = {},
     route = 0,
     sceneAge = 0;
+  let grip = null,
+    release = null;
+  const treatmentPoints = {
+    listen: [-0.712, 1.879, 0.633],
+    plaster: [-0.243, 1.584, 0.557],
+    cool: [0, 3.064, 0.568],
+    cuddle: [0.708, 1.843, 0.804],
+  };
+  const trolley = [3.059, 1.986, 0.242];
   const needs = ["plaster", "cool"];
   function go(next) {
+    if (!["loading", "checking", "treating", "hugging"].includes(next)) release = null;
     stage = next;
     age = 0;
   }
   function signal() {
-    light = 1.62;
+    light = 2.28;
     effect("siren");
   }
   function spawnAtDoor() {
@@ -123,7 +157,7 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
   function load() {
     if (stage !== "pickup") return;
     go("loading");
-    notes([440, 659], 0.16);
+    effect("steps");
   }
   function toHospital() {
     if (stage !== "aboard") return;
@@ -135,21 +169,21 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
       go("checking");
     } else if (stage === care) {
       go("treating");
-      notes([494, 659]);
+      effect(care);
     } else if (stage === "cuddle") {
       go("hugging");
-      notes([659, 784]);
+      effect("teddy");
     } else if (stage === "happy") celebrate();
   }
   function celebrate() {
     joy = 2.05;
-    notes([523, 659, 784, 1047], 0.155);
+    effect("giggle");
   }
   function nextCall() {
     if (stage !== "happy") return;
     needs[selected] = care === "cool" ? "plaster" : "cool";
     go("again");
-    notes([784, 587]);
+    effect("tap");
   }
   function enter() {
     spawn(stage === "start" ? actor : home, 1.31);
@@ -165,7 +199,7 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
     hint("board", "Get in ambulance", { x: 1.636, y: 3.6, z: -1.99 }, board, "board");
     calls.forEach(({ label, x, z }, i) => {
       hint("patient" + i, label, { x, y: 3.92, z }, () => drive(i), "heart");
-      hint("load" + i, "Pick up patient " + (i + 1), { x, y: 3.8, z }, load, "board");
+      hint("load" + i, "Pick up patient " + (i + 1), doorCue, load, "board").onpointerdown = grab;
     });
     hint(
       "hospital",
@@ -176,13 +210,7 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
     );
     for (const [id, [name, picture]] of Object.entries(tools)) {
       const b = hint(id, name, toolSpot, use, picture);
-      // Tapping the tool or sliding it onto the patient both work.
-      b.onpointerdown = (e) => {
-        if (e.isPrimary && e.button === 0) b.setPointerCapture(e.pointerId);
-      };
-      b.onpointerup = (e) => {
-        if (e.isPrimary && e.button === 0 && stage === id) use();
-      };
+      b.onpointerdown = grab;
     }
     controls();
   }
@@ -198,7 +226,7 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
               : id === "hospital"
                 ? stage === "aboard"
                 : stage === id;
-      b.hidden = !visible;
+      b.hidden = !visible || !!grip?.moving;
     }
     const riding = ["choose", "outbound", "pickup", "loading", "aboard", "returning"].includes(
       stage,
@@ -209,7 +237,95 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
     nav.hidden = !riding && again.hidden;
     document.body.dataset.emergency = stage;
   }
+  function cancelGrip() {
+    grip?.listeners.abort();
+    grip = null;
+    aim.visible = false;
+  }
+  // A single tap always works. During a drag, keep the item clear of the
+  // fingertip and show the landing spot. Only a release nearby commits it.
+  function grab(e) {
+    const pickup = stage === "pickup";
+    if (!e.isPrimary || e.button !== 0 || grip || (!pickup && !(stage in tools))) return false;
+    const canvas = document.querySelector("canvas");
+    const patient = calls[selected];
+    const x = e.clientX,
+      y = e.clientY;
+    const unit = Math.abs(project(1, 1, 0).x - project(0, 1, 0).x);
+    const start = pickup ? project(patient.x, 1.23, patient.z) : project(...trolley);
+    if (
+      e.currentTarget === canvas &&
+      Math.hypot(x - start.x, y - start.y) > Math.max(32, unit * (pickup ? 1.24 : 1.12))
+    )
+      return false;
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    grip = { listeners, moving: false, inside: false, point: null };
+    canvas.setPointerCapture(e.pointerId);
+    const target = pickup ? rear.clone() : new Vector3(...treatmentPoints[stage]);
+    if (stage === "listen") target.x += 0.68;
+    aim.position.copy(target);
+    aim.position.y += pickup ? 0.68 : 0;
+    aim.rotation.x = pickup ? -0.71 : -0.29;
+    function track(ev) {
+      if (ev.pointerId !== e.pointerId) return;
+      const px = ev.clientX,
+        py = ev.clientY;
+      if (!grip.moving && Math.hypot(px - x, py - y) < 15) return;
+      grip.moving = true;
+      const center = pickup
+        ? project(van.root.position.x, 1.2, van.root.position.z)
+        : project(0, 2.28, 0.5);
+      const spot = project(aim.position.x, aim.position.y, aim.position.z);
+      grip.inside =
+        Math.hypot(px - center.x, py - center.y) < Math.max(44, unit * 2.04) ||
+        Math.hypot(px - spot.x, py - spot.y) < Math.max(39, unit * 1.37);
+      if (pickup) {
+        const point = ground(px, py + unit * 0.74);
+        grip.point = grip.inside
+          ? [ramp.x, 0.14, ramp.z]
+          : [clamp(point.x, -7, 7), 0.31, clamp(point.z, 1.84, 8.4)];
+      } else {
+        const anchor = project(0, 2, 1.124);
+        grip.point = [
+          clamp((px - anchor.x) / unit, -4.31, 4.31),
+          clamp(2.46 + (anchor.y - py) / unit, 1.37, 4.52),
+          1.124,
+        ];
+      }
+      aim.visible = true;
+      aim.material.color.setHex(grip.inside ? 0x42f5ab : 0xffe56c);
+      aim.scale.setScalar((pickup ? 0.971 : 0.6) * (grip.inside ? 1.17 : 1));
+    }
+    canvas.addEventListener("pointermove", track, options);
+    canvas.addEventListener(
+      "pointerup",
+      (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        track(ev);
+        const { moving, inside, point } = grip;
+        cancelGrip();
+        if (moving && !inside) return;
+        release = point;
+        if (pickup) load();
+        else use();
+      },
+      options,
+    );
+    for (const name of ["lostpointercapture", "pointercancel"])
+      canvas.addEventListener(
+        name,
+        (ev) => {
+          if (ev.pointerId === e.pointerId) cancelGrip();
+        },
+        options,
+      );
+    window.addEventListener("resize", cancelGrip, options);
+    document.addEventListener("visibilitychange", cancelGrip, options);
+    return true;
+  }
   function tap(x, y) {
+    if (grip) return;
     const vanHit = { x: van.root.position.x, y: 1.23, z: van.root.position.z, r: 2.34 };
     if (stage === "start") {
       if (
@@ -242,13 +358,17 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
         { x: 0, y: 2.55, z: 0, r: 2.18, action: use },
         { x: 3.04, y: 1.94, z: 0.52, r: 1.61, action: use },
       ]);
-    } else if (stage === "outbound" || stage === "returning") signal();
+    } else if (stage === "outbound" || stage === "returning")
+      near(x, y, [{ ...vanHit, action: signal }]);
   }
 
   // Motion, door openings and scene changes all pause when the player visits the map.
   function advance() {
     const dest = calls[selected].angle;
-    if (stage === "boarding" && age >= 1.17) go("choose");
+    if (stage === "boarding" && age >= 1.17) {
+      effect("door");
+      go("choose");
+    }
     if (stage === "outbound" || stage === "returning") {
       const returning = stage === "returning";
       const a = returning ? dest : 0,
@@ -257,24 +377,24 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
       route = mix(a, b, u * 0.44 + 0.56 * ease(u));
       if (u === 1) {
         go(returning ? "arrival" : "pickup");
-        notes([659, 784]);
+        effect("door");
       }
     }
     if (stage === "loading" && age >= 1.27) {
       go("aboard");
-      notes([587, 784]);
+      effect("door");
     }
     if (stage === "arrival" && age >= 1.87) {
       go("listen");
-      notes([523, 659]);
+      effect("ding");
     }
     if (stage === "checking" && age >= 2.38) {
       go(care);
-      notes([523, 659]);
+      effect("tap");
     }
     if (stage === "treating" && age >= 1.09) {
       go("cuddle");
-      notes([659, 880]);
+      effect("ding");
     }
     if (stage === "hugging" && age >= 0.84) {
       go("happy");
@@ -304,7 +424,7 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
         : picking
           ? 1
           : stage === "aboard"
-            ? 1 - ease(age, 0, 0.74)
+            ? 1 - ease(age, 0.21, 0.94)
             : stage === "returning"
               ? Math.min(ease(age, 0, 0.77), 1 - ease(route, 5.6, turns))
               : unloading
@@ -326,8 +446,13 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
     van.wheels.forEach((w) => (w.rotation.z = -route * 12.92));
     van.body.position.y = moving ? 0.032 * Math.sin(t * 22) : 0;
     van.door.rotation.y = boarding ? (ease(age, 0, 0.32) - ease(age, 0.89, 1.17)) * 1.334 : 0;
+    // Open the rear door on the far side so the passenger remains visible.
+    const hinge = picking ? -1 : 1;
+    van.special.scale.z = hinge;
+    van.special.position.z = -0.615 * hinge;
     van.special.rotation.y =
-      -1.76 *
+      -2.32 *
+      hinge *
       (stage === "pickup"
         ? ease(age, 0, 0.42)
         : loading
@@ -338,7 +463,9 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
     van.flash.visible = !(moving || light > 0) || Math.sin(t * 13) > -0.25;
     driver.visible = riding || lift > 0.76;
     van.root.localToWorld(rear.set(-1.64, 0.56, 0));
-    van.root.localToWorld(ramp.set(-2.175, 0, 0));
+    van.root.localToWorld(ramp.set(-2.32, 0, -0.36));
+    doorCue.copy(rear);
+    doorCue.y = 3.47;
     passengers.forEach(
       (head, i) =>
         (head.visible =
@@ -368,13 +495,15 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
       const hop = 0.063 * Math.abs(Math.sin(t * 4 + i));
       root.position.set(c.x, 0.045 + hop, c.z);
       root.scale.setScalar(1.022);
+      if (chosen && stage === "pickup" && grip?.point) root.position.set(...grip.point);
       if (chosen && loading) {
+        const [x, y, z] = release || [c.x, 0.045, c.z];
         const u = ease(age, 0, 0.686),
           v = ease(age, 0.628, 1.075);
         root.position.set(
-          mix(c.x, ramp.x, u) + (rear.x - ramp.x) * v,
-          0.04 + 0.21 * Math.abs(Math.sin(u * 7)) + v * rear.y,
-          mix(c.z, ramp.z, u) + (rear.z - ramp.z) * v,
+          mix(x, ramp.x, u) + (rear.x - ramp.x) * v,
+          mix(y, 0.04, u) + (release ? 0.085 : 0.21) * Math.abs(Math.sin(u * 7)) + v * rear.y,
+          mix(z, ramp.z, u) + (rear.z - ramp.z) * v,
         );
         root.scale.setScalar(1 - ease(v, 0.23, 1));
       }
@@ -418,26 +547,28 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
       pose(t, cured, cured, true);
     });
     // Move the actual toys from the trolley to the patient.
-    function give(item, u, x, y, z) {
-      item.position.set(
-        mix(3.059, x, u),
-        mix(1.986, y, u) + 0.91 * Math.sin(Math.PI * u),
-        mix(0.242, z, u) + 0.56 * Math.sin(Math.PI * u),
-      );
+    function give(item, u, id) {
+      if (stage === id && grip?.point) {
+        item.position.set(...grip.point);
+        return;
+      }
+      const [x, y, z] = treatmentPoints[id];
+      const [sx, sy, sz] = release || trolley;
+      const hop = Math.sin(Math.PI * u) * (release ? 0.16 : 1);
+      item.position.set(mix(sx, x, u), mix(sy, y, u) + 0.71 * hop, mix(sz, z, u) + 0.56 * hop);
     }
     scope.visible = stage === "listen" || checking;
     const contact = checking ? ease(age, 0, 0.663) : 0;
-    give(scope, contact, -0.712, 1.879, 0.633);
+    give(scope, contact, "listen");
     scope.rotation.z = contact * 0.894;
     scope.scale.setScalar(1 + thump * 0.094);
     const aid = care === "cool" ? cool : plaster;
     cool.visible = plaster.visible = false;
     aid.visible = !scope.visible;
-    if (care === "cool") give(aid, treat, 0, 3.064, 0.568);
-    else give(aid, treat, -0.243, 1.584, 0.557);
+    give(aid, treat, care);
     aid.rotation.z = care === "cool" ? -0.046 : 0.389;
     bear.visible = cured;
-    give(bear, hug, 0.708, 1.843, 0.804);
+    give(bear, hug, "cuddle");
     bear.rotation.z = -0.168 + 0.052 * Math.sin(t * 4);
     hearts.forEach((h, i) => {
       const u = 1 - joy / 2.05 - (i % 3) * 0.084;
@@ -478,7 +609,9 @@ export function emergency({ scene, kid, actor, spawn, walk, animate, marker, vie
     enter,
     tick,
     tap,
+    grab,
     leave() {
+      cancelGrip();
       curtain.hidden = nav.hidden = true;
       delete document.body.dataset.emergency;
     },

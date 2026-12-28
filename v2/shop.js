@@ -17,7 +17,7 @@ import { canopy } from "./market-model.js";
 import { bush, wood, tree, kitten } from "./kit.js";
 import { serve } from "./serving.js";
 import { icon } from "./pictures.js";
-import { notes, effect, mealName, quiet } from "./sound.js";
+import { effect, mealName, quiet } from "./sound.js";
 import { foods, meals } from "./menu.js";
 
 const pantry = Object.keys(foods);
@@ -235,7 +235,7 @@ export function shop({ scene, spawn, project, kid, actor, view, marker, animate,
     if (index >= 0) basket.splice(index, 1);
     else if (meals[basketKey([...basket, id])]) basket.push(id);
     else return;
-    notes([index >= 0 ? 294 : 440 + basket.length * 110], 0.136);
+    effect("tap");
     market.cart.rotation.z = 0.075;
     draw();
   }
@@ -251,7 +251,7 @@ export function shop({ scene, spawn, project, kid, actor, view, marker, animate,
     actor.z = -0.43;
     actor.angle = -Math.PI / 2;
     kid.root.scale.setScalar(2.023);
-    notes([440, 659, 880]);
+    effect("tap");
     draw();
   }
   function add(j) {
@@ -287,7 +287,7 @@ export function shop({ scene, spawn, project, kid, actor, view, marker, animate,
     };
     remaining--;
     [basket[j], basket[remaining]] = [basket[remaining], basket[j]];
-    notes([330 + 110 * j, 550]);
+    effect("tap");
     if (!remaining) {
       phase = "drop";
       age = 0;
@@ -407,9 +407,10 @@ export function shop({ scene, spawn, project, kid, actor, view, marker, animate,
       phase = "cook";
       age = 0;
       draw();
-      effect(kitchen.oven.visible ? "oven" : kitchen.blender.visible ? "blend" : "stir");
+      if (!kitchen.oven.visible) effect(kitchen.blender.visible ? "blend" : "stir");
     }
     if (phase === "cook" && age > 2.05) {
+      if (kitchen.oven.visible) effect("oven");
       phase = "eat";
       age = 0;
       draw();

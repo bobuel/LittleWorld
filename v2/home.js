@@ -17,7 +17,7 @@ import {
 import { kitten, wood } from "./kit.js";
 import { clamp } from "../src/routes.js";
 import { icon } from "./pictures.js";
-import { notes, effect } from "./sound.js";
+import { effect } from "./sound.js";
 
 export function home({
   scene,
@@ -141,7 +141,7 @@ export function home({
     if (stacking > 0) return;
     tower = !tower;
     stacking = 0.84;
-    notes(tower ? [392, 523, 659] : [659, 523, 392], 0.165);
+    effect("clunk");
   }
   const rug = cyl(floor, 0xe55450, 0, 0.02, 1.448, 3.389, 0.049);
   rug.scale.z *= 0.591;
@@ -187,7 +187,7 @@ export function home({
     brightness = 1;
   function toggle() {
     night = !night;
-    notes(night ? [440, 294] : [392, 659]);
+    effect("switch");
   }
   function wake() {
     sleep = false;
@@ -205,7 +205,7 @@ export function home({
       icon(bedMarker, "☀️");
       night = true;
       play = 0;
-      notes([440, 330, 262], 0.27);
+      effect("tap");
     });
   }
   function playCat() {
@@ -219,7 +219,7 @@ export function home({
   function whistle() {
     running = !running;
     if (running) effect("whistle");
-    else notes([523, 392], 0.173, "triangle");
+    else effect("switch");
   }
   function enter() {
     spawn({ x: -0.584, z: 1.837 }, 1.131);

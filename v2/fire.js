@@ -14,7 +14,7 @@ import {
   ink,
 } from "../src/toys.js";
 import { station, kitten, fence, tree, bush, wood, grass } from "./kit.js";
-import { notes, greet, effect } from "./sound.js";
+import { greet, effect } from "./sound.js";
 import { step, clamp } from "../src/routes.js";
 const $ = (id) => document.getElementById(id);
 
@@ -180,7 +180,7 @@ export function fire({
     arrow.hidden = true;
   }
   function ring() {
-    notes([988, 1318, 988], 0.219);
+    effect("bell");
     flame = 1;
     saved = false;
     call = 1.741;
@@ -194,7 +194,7 @@ export function fire({
     walk({ x: truck.x + 0.434, z: truck.z + 1.27 }, () => {
       actor.angle = Math.PI / 2;
       boarding = true;
-      notes([523, 784]);
+      effect("tap");
       if (next) {
         board();
         dispatch(next);
@@ -207,7 +207,7 @@ export function fire({
     driver = true;
     kid.root.visible = false;
     $("engine").hidden = false;
-    notes([494, 659]);
+    effect("door");
   }
   function exit() {
     job = null;
@@ -293,10 +293,11 @@ export function fire({
     nozzle.set(2.246, 0, 0);
     engine.special.localToWorld(nozzle);
     if (spraying) {
+      if (stage - dt <= 0.618) effect("spray");
       flame = clamp(1 - (stage - 1.226) / 1.535, 0, 1);
       if (!flame) {
         job = null;
-        notes([659, 784, 1047]);
+        effect("ding");
       }
     }
     water.forEach((b, i) => {
@@ -317,7 +318,7 @@ export function fire({
     if (climbing && stage >= 2.94) {
       saved = true;
       job = null;
-      notes([523, 659, 784, 1047]);
+      effect("ding");
     }
     const u = saved ? 1 : climbing ? clamp((stage - 0.892) / 2.014, 0, 1) : 0;
     const descend = Math.min(1, u * 1.5),

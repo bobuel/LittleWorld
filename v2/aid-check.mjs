@@ -59,6 +59,16 @@ async function see(name, ms = 350) {
   await pause(ms);
   await snap(name);
 }
+const touchSession = w === 390 ? await p.context().newCDPSession(p) : null;
+async function drag(x, y, toX, toY, name, cancel = false) {
+  const send = (type, points = []) =>
+    touchSession.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  await send("touchStart", [{ x, y }]);
+  await send("touchMove", [{ x: (x + toX) / 2, y: (y + toY) / 2 }]);
+  await send("touchMove", [{ x: toX, y: toY }]);
+  await see(name, 180);
+  await send(cancel ? "touchCancel" : "touchEnd");
+}
 async function help(i) {
   const cool = i === 1;
   await tap("Get in ambulance");
@@ -72,8 +82,15 @@ async function help(i) {
   await see("drive" + i, 1060);
   await state("pickup");
   await see("pickup" + i, 600);
-  if (w === 390 && !i) await p.touchscreen.tap(159, 471);
-  else await tap("Pick up patient " + (i + 1));
+  if (w === 390 && !i) {
+    await drag(159, 471, 36, 294, "missedPatient");
+    await state("pickup");
+    await drag(159, 471, 195, 425, "boarding");
+  } else if (w === 390) {
+    await drag(522, 218, 468, 174, "cancelPickup", true);
+    await state("pickup");
+    await p.touchscreen.tap(522, 218);
+  } else await tap("Pick up patient " + (i + 1));
   await state("loading");
   await see("load" + i, 550);
   await state("aboard");
@@ -96,28 +113,42 @@ async function help(i) {
   await state(cool ? "cool" : "plaster");
   await see("care" + i);
   if (w === 390 && !i) {
-    const cdp = await p.context().newCDPSession(p);
     const box = await button("Put on a bandage").boundingBox();
-    await cdp.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
-    });
-    await cdp.send("Input.dispatchTouchEvent", {
-      type: "touchMove",
-      touchPoints: [{ x: 189, y: 444 }],
-    });
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await cdp.detach();
+    await drag(box.x + box.width / 2, box.y + box.height / 2, 233, 205, "missedBandage");
+    await state("plaster");
+    await drag(316, 428, 193, 447, "slidingBandage");
   } else await tap(cool ? "Give a cool pack" : "Put on a bandage");
   await state("cuddle");
   await see("teddy" + i);
-  await tap("Give a teddy bear");
+  if (w === 390 && i) await drag(604, 212, 450, 204, "passBear");
+  else await tap("Give a teddy bear");
   await state("happy");
   await see("happy" + i, 610);
   await tap("Help another patient");
   await state("start");
   await pause(530);
 }
+await p.addInitScript(() => {
+  const names = new WeakMap();
+  window.heard = [];
+  const read = Response.prototype.arrayBuffer;
+  Response.prototype.arrayBuffer = async function () {
+    const bytes = await read.call(this);
+    names.set(bytes, this.url.split("/").pop());
+    return bytes;
+  };
+  const decode = AudioContext.prototype.decodeAudioData;
+  AudioContext.prototype.decodeAudioData = async function (bytes) {
+    const buf = await decode.call(this, bytes);
+    names.set(buf, names.get(bytes));
+    return buf;
+  };
+  const play = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    window.heard.push(names.get(this.buffer));
+    return play.apply(this, args);
+  };
+});
 try {
   await p.goto(url);
   await at("scene", "world");
@@ -128,6 +159,12 @@ try {
   if (w === 390) await p.touchscreen.tap(190, 399);
   else await tap("Get in ambulance");
   await state("choose");
+  await tap("Sound");
+  const count = await p.evaluate(() => window.heard.length);
+  await tap("Ambulance siren");
+  await pause(200);
+  assert.equal(await p.evaluate(() => window.heard.length), count, "Mute silences siren");
+  await tap("Sound");
   await tap("Get out of ambulance");
   await state("start");
   await help(0);
@@ -158,6 +195,22 @@ try {
   await see("stop");
   await tap("Get off train");
   await state("start");
+  const heard = await p.evaluate(() => [...new Set(window.heard)]);
+  console.log(heard);
+  for (const name of [
+    "siren",
+    "horn",
+    "door",
+    "steps",
+    "heartbeat",
+    "plaster",
+    "cool",
+    "teddy",
+    "giggle",
+    "ambulance0",
+    "ambulance1",
+  ])
+    assert.ok(heard.includes(name + ".mp3"), "Not heard: " + name);
   assert.deepEqual(errors, []);
   console.log("Pass", w);
 } catch (e) {

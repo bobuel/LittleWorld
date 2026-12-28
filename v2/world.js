@@ -1,7 +1,7 @@
 import { InstancedMesh, SphereGeometry, MeshBasicMaterial, Matrix4 } from "../vendor/three.js";
 import { group, box, ball, cyl, bake, vehicle, white, red, sun } from "../src/toys.js";
 import { tree, bush, path, station, cottage, smoke, grass, cherry, wood, sand } from "./kit.js";
-import { notes, greet, quiet, effect } from "./sound.js";
+import { greet, quiet, effect } from "./sound.js";
 import { icon } from "./pictures.js";
 import { clamp, distance } from "../src/routes.js";
 import { stations, length, onRail, depot, rails, locomotive } from "./railway.js";
@@ -239,11 +239,11 @@ export function world({
     rock = 0;
   function splashPond() {
     splash = 1.28;
-    notes([392, 310, 392, 310], 0.118, "triangle");
+    effect("ducks");
   }
   function sail() {
     rock = 1.4;
-    effect("horn");
+    effect("boat");
   }
   const rail = document.getElementById("rail"),
     whistle = document.getElementById("whistle"),
@@ -300,7 +300,7 @@ export function world({
   function visit(id) {
     if (mode !== "map") return;
     if (id === "trains") return catchTrain(0);
-    notes([440, 659], 0.097);
+    effect("steps");
     chosen = stations.findIndex((s) => s.id === id);
     walk(route(actor, doors[id]), () => travel(id));
   }
@@ -322,7 +322,7 @@ export function world({
       walk(platform[index], () => {
         actor.angle = Math.atan2(actor.z - coach.z, coach.x - actor.x);
         display("platform");
-        notes([523, 784], 0.122);
+        effect("ding");
       });
     });
   }
@@ -345,7 +345,7 @@ export function world({
     destination = index;
     wait = 0;
     display("ride");
-    notes([659, 880], 0.117);
+    effect("tap");
   }
   function getOff() {
     if (mode !== "stopped") return;
@@ -455,7 +455,7 @@ export function world({
         icon(exit, stations[stop].symbol);
         exit.setAttribute("aria-description", "Get off at " + stations[stop].name);
         display("stopped");
-        notes([783, 1046], 0.183);
+        effect("ding");
       }
     }
   }

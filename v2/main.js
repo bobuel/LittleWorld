@@ -1,7 +1,7 @@
 import * as T from "../vendor/three.js";
 import { person, hoop } from "../src/toys.js";
 import { step, clamp, distance } from "../src/routes.js";
-import { notes, unlock, mute, quiet, isMuted } from "./sound.js";
+import { effect, warm, unlock, mute, quiet, isMuted } from "./sound.js";
 import { icon } from "./pictures.js";
 import { world } from "./world.js";
 
@@ -99,7 +99,7 @@ function travel(to) {
         $("veil").style.pointerEvents = "none";
         targets.replaceChildren();
         active.enter("home");
-        notes([390, 270]);
+        effect("tap");
       });
 }
 function switchTo(to, from) {
@@ -133,6 +133,7 @@ function switchTo(to, from) {
   cam.fov = to === "cars" ? 40 : 34;
   cam.zoom = 1;
   cam.updateProjectionMatrix();
+  warm(to);
   active.enter(from);
   frame = 0;
 }
@@ -277,7 +278,7 @@ function showSound(off) {
 showSound(isMuted());
 $("sound").onclick = () => {
   showSound(mute());
-  notes([659, 880]);
+  effect("ding");
 };
 document.addEventListener("pointerdown", unlock, true);
 document.addEventListener("keydown", unlock, true);

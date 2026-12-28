@@ -3,7 +3,7 @@ import { group, box, ball, hoop, white, sun, red, aqua, blue } from "../src/toys
 import { kitten, smoke } from "./kit.js";
 import { clamp } from "../src/routes.js";
 import { icon } from "./pictures.js";
-import { notes, effect, quiet } from "./sound.js";
+import { effect, quiet } from "./sound.js";
 import { excavator } from "./excavator.js";
 import { tower } from "./crane.js";
 import { yard, truck, mound, playhouse, heights } from "./yard.js";
@@ -86,7 +86,7 @@ export function construction({
     return b;
   }
   const exit = button("Get out of machine", "exit", out);
-  const horn = button("Machine horn", "horn", () => effect("horn"));
+  const horn = button("Machine horn", "horn", () => effect("truck"));
   const again = button("Build again", "again", reset);
   const hook = new Vector3(),
     seat = new Vector3();
@@ -133,7 +133,7 @@ export function construction({
     machine.reach(...rest);
     hook.copy(parked);
     slab.visible = false;
-    notes([392, 523, 659]);
+    effect("ding");
   }
   function out() {
     if (!driver) return;
@@ -142,7 +142,7 @@ export function construction({
     kid.root.scale.setScalar(1.174);
     driver = null;
     climb = 0;
-    notes([494, 330]);
+    effect("tap");
   }
   function board(type) {
     if (job || approach || driver || phase === "built") return;
@@ -153,7 +153,7 @@ export function construction({
       climb = 0.615;
       approach = null;
       driver = type;
-      notes([440, 659]);
+      effect("tap");
     });
   }
   function dig(index = soil.findIndex((p) => p.scale.x > 0)) {
@@ -222,7 +222,7 @@ export function construction({
           walk(start, () => (actor.angle = -Math.PI / 2));
           slab.visible = true;
           deliver();
-        } else notes([494, 659]);
+        } else effect("tap");
       },
     );
   }
@@ -255,7 +255,7 @@ export function construction({
       },
       () => {
         phase = "pick";
-        notes([440, 659, 880]);
+        effect("ding");
       },
     );
   }
@@ -280,7 +280,7 @@ export function construction({
           (top - 4.889) * ease(t, 0.51, 0.88) +
           (5.21 - top) * ease(t, 0.95, 1.38);
         if (t >= 0.88) {
-          if (!attached) notes([784], 0.09);
+          if (!attached) effect("tap");
           attached = true;
           load.position.y = hook.y - h;
         }
@@ -291,7 +291,7 @@ export function construction({
           const to = pendingDrop;
           pendingDrop = null;
           place(to);
-        } else notes([587, 784]);
+        } else effect("tap");
       },
     );
   }
@@ -356,7 +356,6 @@ export function construction({
   function celebrate() {
     party = 2.36;
     effect("meow");
-    notes([523, 659, 784, 1047], 0.167);
   }
   function enter() {
     spawn(start, 1.174);
@@ -511,7 +510,7 @@ export function construction({
     window.addEventListener("resize", cancelGrab, options);
     document.addEventListener("visibilitychange", cancelGrab, options);
     if (phase === "pick") lift();
-    else notes([587, 784], 0.09);
+    else effect("tap");
     return true;
   }
   function steer(dt) {
@@ -540,7 +539,7 @@ export function construction({
         near(x, y, [
           { x: -4.14, y: 1.759, z: 0, r: 2.294, action: dig },
           ...digTargets(),
-          { x: truckX, y: 1, z: truckZ, r: 2.56, action: () => effect("horn") },
+          { x: truckX, y: 1, z: truckZ, r: 2.56, action: () => effect("truck") },
         ])
       )
         return;
@@ -549,7 +548,7 @@ export function construction({
       if (phase === "carry" && driver) {
         const to = landing(x, y);
         if (to) place(to);
-        else notes([587], 0.11);
+        else effect("tap");
         return;
       }
       const action = () => (driver ? lift() : board("crane"));
