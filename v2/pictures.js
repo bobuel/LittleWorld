@@ -4,6 +4,15 @@ import { icon as standardIcon } from "../src/icons.js";
 const wheels =
   '<g fill="#31435a"><circle cx="13" cy="37" r="5"/><circle cx="35" cy="37" r="5"/></g><path d="M13 37h.1M35 37h.1" stroke="white" stroke-width="4"/>';
 const pictures = {
+  weather:
+    '<g stroke="#ff9b21"><path d="M17 2v4M2 17h4M6 6l3 3m19-3-3 3M6 28l3-3" stroke-width="3.5"/><circle cx="17" cy="17" r="10" fill="#ffdf38"/></g><path d="M14 34a7 7 0 0 1 2-14 11 11 0 0 1 21 2 6.5 6.5 0 1 1 1 12z" fill="white" stroke="#469cd0" stroke-width="1.8"/><path d="M21 23v1m10-1v1" stroke-width="3"/><path d="M23 27q3 4 6 0" fill="none" stroke-width="1.7"/><path d="M17 38l-2 4m11-4-3 6m12-6-2 4" stroke="#1289da" stroke-width="3.4"/>',
+  rain: '<path fill="#b7e5ff" d="M11 28a8 8 0 0 1 1-16 12 12 0 0 1 23 2 7 7 0 1 1 2 14Z"/><path d="M13 33l-3 7m15-7-4 10m16-10-3 7" stroke="#0082db" stroke-width="4.6"/>',
+  snow:
+    '<g stroke="#0086d2" fill="none" stroke-width="3.4">' +
+    [0, 60, 120, 180, 240, 300]
+      .map((a) => '<path transform="rotate(' + a + ' 24 24)" d="M24 24V3m-6 4 6 6 6-6"/>')
+      .join("") +
+    '</g><circle cx="24" cy="24" r="4" fill="white" stroke="#0086d2"/>',
   ambulance:
     '<path fill="white" d="M3 10h25v5h9l8 11v10H3z"/><path fill="#71dbfa" d="M30 18h6l5 7H30z"/><path stroke="none" fill="#fc484f" d="M3 28h41v4H3zM13 13h5v4h4v5h-4v4h-5v-4H9v-5h4z"/><path fill="#3daeff" d="M22 10V5h7v5z"/>' +
     wheels,

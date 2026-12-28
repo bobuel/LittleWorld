@@ -79,6 +79,7 @@ const load = {
   fire: () => import("./fire.js"),
   shop: () => import("./shop.js"),
   emergency: () => import("./emergency.js"),
+  weather: () => import("./weather.js"),
   construction: () => import("./construction.js"),
 };
 function travel(to) {
@@ -121,6 +122,7 @@ function switchTo(to, from) {
       shop: "Shop & Cook",
       construction: "Construction",
       emergency: "Emergency",
+      weather: "Weather",
     }[to],
   );
   active.scene.add(kid.root);
@@ -169,6 +171,10 @@ function playground(context) {
     const path = Array.isArray(points) ? points : [points];
     actor.path = path.map(({ x, z }) => ({ x, z }));
     arrive = fn;
+    if (!path.length) {
+      age = 1;
+      return;
+    }
     const p = path.at(-1);
     ring.position.set(p.x, 0.106, p.z);
     age = 0;

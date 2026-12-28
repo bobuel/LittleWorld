@@ -265,6 +265,7 @@ export function world({
     trainHit,
     duckHit,
     boatHit,
+    skyButton,
     destinationPin;
   const sound = () => effect("whistle");
   icon(whistle, "horn");
@@ -283,7 +284,7 @@ export function world({
     const riding = mode === "ride" || mode === "stopped";
     rail.hidden = whistle.hidden = !riding;
     worldButton.hidden = mode === "map";
-    duckHit.hidden = boatHit.hidden = mode !== "map";
+    skyButton.hidden = duckHit.hidden = boatHit.hidden = mode !== "map";
     for (const b of Object.values(spots)) b.hidden = mode !== "map";
     boarding.hidden = mode !== "platform";
     exit.hidden = mode !== "stopped";
@@ -384,7 +385,13 @@ export function world({
     else sound();
   }
   function enter(from) {
-    spawn(doors[from], 1.22);
+    spawn(from === "weather" ? actor : doors[from], 1.22);
+    skyButton = document.createElement("button");
+    skyButton.id = "skyButton";
+    skyButton.setAttribute("aria-label", "Weather");
+    icon(skyButton, "weather");
+    skyButton.onclick = () => travel("weather");
+    document.getElementById("targets").append(skyButton);
     chosen = -1;
     close = 0;
     for (const { name, id } of stations) {

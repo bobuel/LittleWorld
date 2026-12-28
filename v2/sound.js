@@ -106,6 +106,7 @@ export function mealName(name, preload = false) {
 
 const bank = {
   world: "ducks boat whistle steps",
+  weather: "rain splash snow birds crickets",
   emergency: "siren horn steps door heartbeat plaster cool teddy giggle",
   construction: "truck clunk dig lift lower meow",
   cars: "whistle horn truck door clunk spray siren ducks switch",

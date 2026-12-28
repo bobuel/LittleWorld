@@ -1,3 +1,4 @@
+import { moonDisk } from "./moon.js";
 import {
   group,
   box,
@@ -67,8 +68,11 @@ export function home({
   box(room, white, -0.6, 3.625, -4.413, 4.18, 3.115, 0.296, 0.137);
   const sky = box(scene, glass, -0.6, 3.625, -4.246, 3.838, 2.762, 0.061);
   sky.material = sky.material.clone();
-  const sunMoon = ball(scene, sun, 0.245, 4.208, -4.165, 0.455, 0.455, 0.066);
-  sunMoon.material = sunMoon.material.clone();
+  const daylight = ball(scene, sun, 0.245, 4.208, -4.165, 0.455, 0.455, 0.066);
+  daylight.material = daylight.material.clone();
+  daylight.material.emissive.set(0xffc320);
+  const moon = moonDisk(scene, 0.95);
+  moon.disk.position.copy(daylight.position);
   const stars = group(scene);
   for (let j = 0; j < 10; j++)
     ball(stars, white, -2.242 + j * 0.343, 3.043 + Math.sin(j * 2.35) * 0.537, -4.125, 0.069);
@@ -266,7 +270,9 @@ export function home({
     light.color.set(night ? 0xb5c9ff : 0xfff9ed);
     scene.background.set(night ? 0x263868 : 0xfdd69c);
     sky.material.color.set(night ? 0x4764ae : glass);
-    sunMoon.material.emissive.set(night ? 0xfff6c9 : 0xffc320);
+    daylight.visible = !night;
+    moon.disk.visible = night;
+    if (night) moon.refresh();
     lamp.material.emissive.set(night ? 0xffc82f : 0x220800);
     stars.visible = night;
 

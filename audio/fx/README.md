@@ -31,3 +31,8 @@ The clips are trimmed, filtered, faded and level matched for short interactions,
 | stir | Mix of noodles being stirred and spoon against a bowl | [Anthousai · 398765](https://freesound.org/people/Anthousai/sounds/398765/), [dynamique · 554557](https://freesound.org/people/dynamique/sounds/554557/) |
 | sip | Drinking through a straw | [ondondvo · 699625](https://freesound.org/people/ondondvo/sounds/699625/) |
 | bite | Apple bite | [Anthousai · 398756](https://freesound.org/people/Anthousai/sounds/398756/) |
+| rain | Rain on the ground | [ivolipa · 329113](https://freesound.org/people/ivolipa/sounds/329113/) |
+| splash | Jump into a puddle | [wildtofurkey · 506526](https://freesound.org/people/wildtofurkey/sounds/506526/) |
+| snow | Footsteps on snow | [xkeril · 611277](https://freesound.org/people/xkeril/sounds/611277/) |
+| birds | Robin chirping | [nictfw · 564646](https://freesound.org/people/nictfw/sounds/564646/) |
+| crickets | Summer crickets | [larsn.wav · 719359](https://freesound.org/people/larsn.wav/sounds/719359/) |
