@@ -16,7 +16,7 @@ import {
 import { clamp } from "../src/routes.js";
 import { tree, bush, fence, wood } from "./kit.js";
 import { icon } from "./pictures.js";
-import { effect } from "./sound.js";
+import { effect, setRain } from "./sound.js";
 import { moonDisk } from "./moon.js";
 
 const modes = {
@@ -254,11 +254,13 @@ function burst(scene) {
   const pearls = Array.from({ length: 24 }, (_, i) =>
     ball(spray, i % 2 ? sprayColor : ice, 0, 0, 0, 0.1),
   );
-  let age = 1;
+  let age = 1,
+    powder = false;
   return {
     start(x, z, snow) {
+      powder = snow;
       spray.position.set(x, 0, z);
-      sprayColor.color.set(snow ? 0xffffff : 0x12b7ff);
+      sprayColor.color.set(snow ? 0xb6deff : 0x12b7ff);
       ripple.visible = !snow;
       age = 0;
     },
@@ -269,15 +271,57 @@ function burst(scene) {
       ripple.scale.setScalar(0.35 + 1.2 * age);
       pearls.forEach((p, i) => {
         const a = i * 2.4,
-          r = 0.28 + age * (1.2 + (i % 3) * 0.41);
+          r = 0.39 + age * (1.45 + (i % 3) * 0.42);
         p.position.set(
           Math.cos(a) * r,
-          0.09 + (4.6 + (i % 5) * 0.78) * age * (1 - age),
+          0.09 + (powder ? 3.8 : 5.6) * (1 + (i % 5) * 0.15) * age * (1 - age),
           Math.sin(a) * r,
         );
-        p.scale.setScalar(0.17 * (1 - age));
-        p.scale.y *= 1.63;
+        p.scale.setScalar((powder ? 0.24 : 0.145) * (1 - age));
+        if (!powder) p.scale.y *= 1.6;
       });
+    },
+  };
+}
+
+// A bounded trail of boot impressions. Fresh snow slowly covers the old ones.
+function snowTracks(scene) {
+  const marks = Array.from({ length: 28 }, () => {
+    const print = group(scene);
+    ball(print, 0x93b8df, 0, 0.014, 0.075, 0.135, 0.018, 0.17);
+    ball(print, 0x93b8df, 0, 0.014, -0.149, 0.114, 0.018, 0.085);
+    bake(print);
+    print.visible = false;
+    return { print, life: 0 };
+  });
+  let cursor = 0,
+    side = 1,
+    last = null;
+  function stamp(x, z, yaw, offset) {
+    const mark = marks[cursor];
+    cursor = (cursor + 1) % marks.length;
+    mark.life = 6;
+    mark.print.position.set(x + offset * Math.cos(yaw), 0, z - offset * Math.sin(yaw));
+    mark.print.rotation.y = yaw;
+  }
+  return {
+    land({ x, z }) {
+      for (const sign of [-1, 1]) stamp(x, z, 0.14 * sign, 0.19 * sign);
+      last = { x, z };
+    },
+    update(dt, enabled, { x, z }, walking) {
+      if (!enabled) last = null;
+      else if (!last) last = { x, z };
+      else if (walking && Math.hypot(x - last.x, z - last.z) > 0.56) {
+        stamp(last.x, last.z, Math.atan2(x - last.x, z - last.z), 0.18 * side);
+        side *= -1;
+        last = { x, z };
+      }
+      for (const mark of marks) {
+        mark.life = enabled ? Math.max(0, mark.life - dt) : 0;
+        mark.print.visible = mark.life > 0;
+        if (mark.print.visible) mark.print.scale.setScalar(Math.min(1, mark.life));
+      }
     },
   };
 }
@@ -293,6 +337,7 @@ export function weather({
   marker,
   animate,
   ground,
+  project,
   light,
   key,
 }) {
@@ -302,6 +347,7 @@ export function weather({
   const friend = snowFriend(scene);
   const pools = [puddle(scene, -2.52, 0.28), puddle(scene, 2.52, 0.28), puddle(scene, 0, 3.45)];
   const spray = burst(scene);
+  const tracks = snowTracks(scene);
   const footHeight = kid.legs.map((leg) => leg.position.y);
   const boots = kid.legs.map((leg) => {
     const boot = group(leg);
@@ -336,20 +382,22 @@ export function weather({
   function choose(next, play = true) {
     if (next !== mode) {
       walk([]);
+      delete document.body.dataset.landing;
       queued = null;
       if (jumping) jumping.sound = null;
       if (next === "sun" || mode === "sun") bloom = 0;
     }
     mode = next;
+    setRain(mode === "rain");
     if (play) {
-      effect(modes[mode][3]);
+      if (mode !== "rain") effect(modes[mode][3]);
       if (mode === "moon") sky.shoot();
       if (mode === "sun") {
         showBow = true;
         bloom = 0;
       }
       if (mode === "snow" && actor.z < -1.15 && Math.abs(actor.x) < 1.16)
-        walk({ x: actor.x, z: -1.12 });
+        go({ x: actor.x, z: -1.12 });
       if (mode === "snow") bounce = 1;
     }
     targetColor.set(modes[mode][2]);
@@ -365,34 +413,49 @@ export function weather({
       queued = { point, sound };
       return;
     }
-    walk(point, () => {
-      actor.angle = -Math.PI / 2;
-      if (sound) {
-        delete document.body.dataset.landing;
-        jumping = { time: 0, sound };
-      }
-    });
+    // Run up to the edge, then fly the final stride into the puddle.
+    const dx = point.x - actor.x,
+      dz = point.z - actor.z;
+    const stride = sound === "splash" ? 1.64 : sound === "snow" ? 1.14 : 0;
+    const run = Math.max(0, 1 - stride / Math.max(0.001, Math.hypot(dx, dz)));
+    const edge = { x: actor.x + dx * run, z: actor.z + dz * run };
+    walk(
+      edge,
+      () => {
+        actor.angle = -Math.PI / 2;
+        if (sound) {
+          delete document.body.dataset.landing;
+          jumping = { time: 0, sound, edge, point };
+        }
+      },
+      point,
+    );
   }
   function hop(dt) {
     if (!jumping) return;
-    const { time, sound } = jumping;
+    const { time, sound, edge, point } = jumping;
     jumping.time += dt;
-    const u = clamp((jumping.time - 0.09) / 0.52, 0, 1);
+    const u = clamp((jumping.time - 0.07) / 0.48, 0, 1);
+    actor.x = kid.root.position.x = edge.x + (point.x - edge.x) * u;
+    actor.z = kid.root.position.z = edge.z + (point.z - edge.z) * u;
     const height = 4 * u * (1 - u);
     // Lift the body and boots together, keeping the soft shadow on the ground.
     kid.body.position.y += 1.2 * height;
     kid.legs.forEach((leg, i) => (leg.position.y = footHeight[i] + 1.2 * height));
     kid.body.position.y -= 0.11 * Math.sin(Math.PI * clamp(jumping.time / 0.18, 0, 1));
     kid.legs.forEach((leg, i) => (leg.rotation.x = height * (i ? -0.95 : 0.58)));
-    if (time < 0.61 && jumping.time >= 0.61 && sound) {
+    if (time < 0.55 && jumping.time >= 0.55 && sound) {
       effect(sound);
       spray.start(actor.x, actor.z, sound === "snow");
-      if (sound === "snow") bounce = 1;
+      if (sound === "snow") {
+        tracks.land(actor);
+        bounce = 1;
+      }
       document.body.dataset.landing = sound;
     }
-    if (jumping.time > 0.61)
-      kid.body.position.y -= 0.15 * Math.sin(Math.PI * clamp((jumping.time - 0.61) / 0.17, 0, 1));
-    if (jumping.time >= 0.78) {
+    if (jumping.time > 0.55)
+      kid.body.position.y -= 0.15 * Math.sin(Math.PI * clamp((jumping.time - 0.55) / 0.17, 0, 1));
+    if (jumping.time >= 0.72) {
       jumping = null;
       if (queued) go(queued.point, queued.sound);
       queued = null;
@@ -402,7 +465,8 @@ export function weather({
     spawn({ x: 0, z: 0.43 }, 1.26);
     for (const b of boots) b.visible = true;
     for (const [i, p] of pools.entries()) {
-      p.hit = marker("Jump in puddle " + (i + 1), p, () => go(p, "splash"), null, 2.91);
+      p.hit = marker("Jump in puddle " + (i + 1), p, () => go(p, "splash"), null, 3.28);
+      p.hit.classList.add("puddle");
     }
     friendHit = marker(
       "Play with snowman",
@@ -420,6 +484,21 @@ export function weather({
     spray.update(1);
   }
   function tap(x, y) {
+    // Children often tap their character's hat to jump again.
+    if (mode === "rain" || mode === "snow") {
+      const pool = pools.find((p) => Math.hypot(p.x - actor.x, p.z - actor.z) < 0.45);
+      const feet = project(actor.x, 0, actor.z);
+      const hat = project(actor.x, 2.35 + kid.body.position.y * 1.26, actor.z);
+      if (
+        Math.abs(x - feet.x) < Math.max(24, (feet.y - hat.y) * 0.32) &&
+        y >= hat.y - 8 &&
+        y <= feet.y + 5
+      ) {
+        if (mode === "rain" && (pool || jumping?.sound === "splash"))
+          return go(jumping?.point ?? pool, "splash");
+        if (mode === "snow") return go(jumping?.point ?? { x: actor.x, z: actor.z }, "snow");
+      }
+    }
     const top = y / innerHeight;
     const middle = Math.abs(x - innerWidth / 2) < Math.min(innerWidth, innerHeight) * 0.16;
     if (top < 0.3 && middle) return choose(mode);
@@ -432,6 +511,7 @@ export function weather({
   function tick(dt, t) {
     view(10.55, cam.aspect >= 1.5 ? 10.35 : 12.5, 0.59, cam.aspect >= 1.5 ? 0 : 0.62, 0);
     animate(dt, t, 6.4);
+    tracks.update(dt, mode === "snow", actor, actor.path.length > 0);
     hop(dt);
     const state = jumping ? "jump" : actor.path.length ? "walk" : "idle";
     if (document.body.dataset.motion !== state) document.body.dataset.motion = state;
@@ -465,7 +545,12 @@ export function weather({
     enter,
     tap,
     tick,
+    resume() {
+      setRain(mode === "rain");
+    },
     leave() {
+      setRain(false);
+      tracks.update(0, false, actor, false);
       jumping = queued = null;
       kid.legs.forEach((leg, i) => (leg.position.y = footHeight[i]));
       toolbar.remove();

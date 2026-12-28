@@ -1,4 +1,4 @@
-// One voice, one toy effect and one short tap cue at a time across all v2 scenes.
+// Voice, toy, tap and ambient rain each have a single playback channel.
 const setting = "littleWorld.v2.muted";
 let context,
   muted = false,
@@ -18,6 +18,7 @@ export function unlock() {
     return;
   }
   if (!warmed) warm(scene);
+  if (raining) playRain();
   if (context.state !== "running") context.resume().catch(() => {});
 }
 function stop(channel) {
@@ -25,8 +26,10 @@ function stop(channel) {
   if (!current) return;
   playing.delete(channel);
   const now = context.currentTime;
-  current.bus.gain.setTargetAtTime(0, now, 0.005);
-  for (const source of current.sources) source.stop(now + 0.025);
+  const fade = channel === "rain" ? 0.035 : 0.005;
+  current.bus.gain.cancelScheduledValues(now);
+  current.bus.gain.setTargetAtTime(0, now, fade);
+  for (const source of current.sources) source.stop(now + 5 * fade);
 }
 function start(channel) {
   if (!context || muted || document.hidden) return;
@@ -125,6 +128,40 @@ export function warm(name) {
   for (const id of ("tap ding " + bank[name]).split(" ")) clip(pathFor(id));
   if (name === "emergency") for (const i of [0, 1]) clip("../audio/ambulance" + i + ".mp3");
 }
+// Keep showers going underneath a splash. Mute and backgrounding stop the
+// source through quiet(); a fresh gesture can resume it without stacking loops.
+let raining = false;
+export function setRain(enabled) {
+  if (enabled && !raining) {
+    pending.delete("toy");
+    stop("toy");
+  }
+  raining = enabled;
+  if (enabled) playRain();
+  else {
+    pending.delete("rain");
+    stop("rain");
+  }
+}
+async function playRain() {
+  if (!context || muted || document.hidden || playing.has("rain") || pending.has("rain")) return;
+  const token = {};
+  pending.set("rain", token);
+  const buffer = await clip(pathFor("rain"));
+  if (pending.get("rain") !== token) return;
+  pending.delete("rain");
+  if (!buffer || !raining) return;
+  const connect = start("rain");
+  if (!connect) return;
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  const bus = connect(source);
+  bus.gain.value = 0;
+  bus.gain.setTargetAtTime(0.64, context.currentTime, 0.065);
+  source.start();
+}
+
 export async function effect(name) {
   if (!context || muted || document.hidden) return;
   const channel = name === "tap" || name === "ding" ? "tap" : "toy";

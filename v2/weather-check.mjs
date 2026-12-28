@@ -57,6 +57,25 @@ const pause = (ms) => p.waitForTimeout(ms);
 await p.addInitScript(() => {
   const names = new WeakMap();
   window.heard = [];
+  window.loops = new Set();
+  window.peak = 0;
+  let analyser;
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (target, ...args) {
+    if (target === this.context.destination) {
+      if (!analyser) {
+        analyser = this.context.createAnalyser();
+        const samples = new Float32Array(analyser.fftSize);
+        setInterval(() => {
+          analyser.getFloatTimeDomainData(samples);
+          for (const sample of samples) window.peak = Math.max(window.peak, Math.abs(sample));
+        }, 25);
+        connect.call(analyser, target);
+      }
+      target = analyser;
+    }
+    return connect.call(this, target, ...args);
+  };
   const read = Response.prototype.arrayBuffer;
   Response.prototype.arrayBuffer = async function () {
     const bytes = await read.call(this);
@@ -72,6 +91,10 @@ await p.addInitScript(() => {
   const play = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (...args) {
     window.heard.push(names.get(this.buffer));
+    if (this.loop) {
+      window.loops.add(this);
+      this.addEventListener("ended", () => window.loops.delete(this));
+    }
     return play.apply(this, args);
   };
 });
@@ -94,14 +117,37 @@ try {
   await snap("splash");
   await at("motion", "idle");
   assert.equal(await p.evaluate(() => window.heard.filter((n) => n === "splash.mp3").length), 2);
+  // The rain must continue underneath splashes, and stop on mute.
+  const loops = (n) => p.waitForFunction((n) => window.loops.size === n, n);
+  await loops(1);
+  await tap("Sound");
+  await loops(0);
+  await tap("Sound");
+  await loops(1);
   await tap("Jump in puddle 3");
   await at("motion", "jump");
   await at("motion", "idle");
+  const hit = (x, y) => (w < 1000 ? p.touchscreen.tap(x, y) : p.mouse.click(x, y));
+  const front = await button("Jump in puddle 3").boundingBox();
+  // Repeat by tapping the red hat, above the water's touch area.
+  await hit(front.x + front.width / 2, front.y + front.height / 2 - front.width * 0.5);
+  await at("motion", "jump");
+  await at("motion", "idle");
+  assert.equal(await p.evaluate(() => window.heard.filter((n) => n === "splash.mp3").length), 4);
   await tap("Make it snow");
   await at("weather", "snow");
+  await loops(0);
   await pause(1950);
   await snap("snow");
+  await hit(w * 0.77, h * 0.52);
+  await at("motion", "jump");
+  await at("motion", "idle");
+  await hit(w * 0.24, h * 0.56);
+  await at("motion", "jump");
+  await at("motion", "idle");
+  await snap("tracks");
   await tap("Play with snowman");
+  await at("motion", "jump");
   await at("landing", "snow");
   await tap("Bring out the sun");
   await at("weather", "sun");
@@ -111,6 +157,38 @@ try {
   await at("weather", "moon");
   await pause(1300);
   await snap("moon");
+  // Check the rendered terminator as well as the phase arithmetic. Let
+  // the same open scene advance through waxing, waning and today's Moon.
+  await p.evaluate(() => {
+    window.realNow = Date.now;
+  });
+  for (const [when, lit, side] of [
+    ["2026-12-17T05:42Z", 0.5, 1],
+    ["2026-12-30T18:59Z", 0.5, -1],
+    ["2026-12-28T12:00Z", 0.74, -1],
+  ]) {
+    await p.evaluate((ms) => {
+      Date.now = () => ms;
+    }, Date.parse(when));
+    console.log("Checking moon", when);
+    await p.waitForFunction(
+      ([lit, side]) => {
+        const c = document.querySelector("#forecast canvas");
+        const ctx = c.getContext("2d");
+        const row = ctx.getImageData(4, 96, 184, 1).data;
+        let count = 0;
+        for (let i = 0; i < row.length; i += 4) if (row[i] > 200) count++;
+        return Math.abs(count / 184 - lit) < 0.015 && (row[4 * 2] > 200 ? -1 : 1) === side;
+      },
+      [lit, side],
+    );
+  }
+  await p.evaluate(() => {
+    Date.now = window.realNow;
+  });
+  const peak = await p.evaluate(() => window.peak);
+  assert.ok(peak > 0.05 && peak < 1, "Audio peak " + peak);
+  console.log("Weather peak", peak);
   const playback = await p.evaluate(() => window.heard);
   for (const name of ["rain", "splash", "snow", "birds", "crickets"])
     assert.ok(playback.includes(name + ".mp3"), name);
@@ -148,6 +226,7 @@ try {
   await tap("Lamp");
   await pause(850);
   await snap("home");
+  await loops(0);
   assert.deepEqual(errors, []);
 } catch (e) {
   console.log(errors);

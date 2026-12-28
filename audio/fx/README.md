@@ -2,7 +2,7 @@
 
 All sources below are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) clips from Freesound. Each link points to the creator’s sound page. The game serves the edited files locally. No account or runtime audio service is involved.
 
-The clips are trimmed, filtered, faded and level matched for short interactions, then encoded in mono at 24 kHz and 64 kb/s. Some recordings stand in for similar toys or actions. For instance the teddy squeaks like a squeeze toy. The heartbeat is a sped-up sound effect for pretend play. The existing vehicle greetings and meal names are separate speech assets.
+The clips are trimmed, filtered, faded and level matched for short interactions, then encoded in mono at 24 kHz and 64 kb/s. The rain recording crossfades into itself for continuous showers. The cricket clip uses a high-pass filter to reduce traffic noise. Some recordings stand in for similar toys or actions. For instance the teddy squeaks like a squeeze toy. The heartbeat is a sped-up sound effect for pretend play. The existing vehicle greetings and meal names are separate speech assets.
 
 | MP3 | Sound | Sources |
 | --- | --- | --- |

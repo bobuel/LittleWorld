@@ -167,7 +167,7 @@ function playground(context) {
     age = 1;
     markers = [];
   }
-  function walk(points, fn) {
+  function walk(points, fn, cue) {
     const path = Array.isArray(points) ? points : [points];
     actor.path = path.map(({ x, z }) => ({ x, z }));
     arrive = fn;
@@ -175,7 +175,7 @@ function playground(context) {
       age = 1;
       return;
     }
-    const p = path.at(-1);
+    const p = cue ?? path.at(-1);
     ring.position.set(p.x, 0.106, p.z);
     age = 0;
   }
@@ -303,6 +303,7 @@ document.addEventListener("visibilitychange", () => {
   last = 0;
   pointer = null;
   if (document.hidden) quiet();
+  else if (!journey) active.resume?.();
 });
 scenes.world = build("world", world);
 switchTo("world", "home");

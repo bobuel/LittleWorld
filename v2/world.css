@@ -360,3 +360,7 @@ body[data-scene="world"] #sound {
     translate: 7px 0;
   }
 }
+/* Match the foreshortened water surface and leave room to tap the child. */
+#targets .puddle {
+  height: max(52px, calc(var(--size) * 0.65));
+}
