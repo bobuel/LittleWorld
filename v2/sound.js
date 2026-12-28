@@ -146,6 +146,11 @@ export function effect(name) {
       play(t, 0.36, 520, 985, 0.1, "triangle");
       play(t + 0.2, 0.39, 955, 480, 0.095, "triangle");
     }
+  } else if (name === "heartbeat") {
+    for (const t of [0, 0.56, 1.12]) {
+      play(t, 0.145, 184, 87, 0.14, "triangle");
+      play(t + 0.16, 0.13, 221, 119, 0.098, "triangle");
+    }
   } else if (name === "meow") {
     play(0, 0.34, 580, 994, 0.085, "triangle");
     play(0.104, 0.49, 829, 404, 0.102, "triangle");

@@ -78,6 +78,7 @@ const load = {
   home: () => import("./home.js"),
   fire: () => import("./fire.js"),
   shop: () => import("./shop.js"),
+  emergency: () => import("./emergency.js"),
   construction: () => import("./construction.js"),
 };
 function travel(to) {
@@ -119,6 +120,7 @@ function switchTo(to, from) {
       fire: "Firehouse",
       shop: "Shop & Cook",
       construction: "Construction",
+      emergency: "Emergency",
     }[to],
   );
   active.scene.add(kid.root);

@@ -13,6 +13,7 @@ const buildings = {
   fire: [3.76, -6.53],
   cars: [-3.76, -6.53],
   construction: [-3.65, 0.5],
+  emergency: [3.65, 0.5],
   shop: [3.62, 6.72],
   home: [-3.62, 6.72],
 };
@@ -21,6 +22,7 @@ const doors = {
   fire: { x: 3.76, z: -2.9 },
   cars: { x: -3.76, z: -2.9 },
   construction: { x: -3.65, z: 2.52 },
+  emergency: { x: 3.65, z: 2.52 },
   home: { x: -3.62, z: 9.53 },
   shop: { x: 3.62, z: 9.53 },
 };
@@ -33,6 +35,7 @@ const streets = [
   [fork, doors.trains],
   [fork, junction],
   [junction, doors.construction],
+  [junction, doors.emergency],
   [junction, bend],
   [bend, doors.home],
   [bend, doors.shop],
@@ -139,6 +142,11 @@ export function world({
   for (const [id, [x, z]] of Object.entries(buildings)) {
     if (id === "trains") continue;
     const base = group(decor, x, 0, z);
+    if (id === "emergency") {
+      box(base, 0x98a5ae, 0, 0.021, 0, 4.48, 0.068, 2.55, 0.034);
+      for (const side of [-1, 1]) box(base, white, side * 2.032, 0.06, 0, 0.092, 0.02, 2.25);
+      continue;
+    }
     if (id === "construction") {
       box(base, sand, 0, 0.008, 0, 5.06, 0.09, 3.04, 0.045);
       for (let i = 0; i < 4; i++)
@@ -169,7 +177,11 @@ export function world({
     v.root.rotation.y = x < 0 ? -0.206 : -0.451;
     v.root.scale.setScalar(0.824);
   }
-  const pond = group(land, 4.208, 0.023, 1.48);
+  const ambulance = vehicle(scene, "ambulance");
+  ambulance.root.position.set(3.65, 0.06, 0.5);
+  ambulance.root.rotation.y = -0.27;
+  ambulance.root.scale.setScalar(1.04);
+  const pond = group(land, 0, 0.023, 13.47);
   ball(pond, 0x53cfea, 0, 0, 0, 1.33, 0.042, 0.836);
   for (const [x, z, s] of [
     [-5.76, -14.85, 1.34],
@@ -511,11 +523,16 @@ export function world({
     ripple.forEach((m, i) => (m.position.y = -0.82 + 0.037 * Math.sin(t * 1.62 + i)));
     bus.root.position.x = -3.76 + 0.32 * Math.sin(t * 1.344);
     truck.special.rotation.z = 0.369 + 0.198 * Math.sin(t * 1.72);
+    ambulance.body.position.y = Math.sin(t * 2.1) * 0.034;
     truck.flash.visible = Math.sin(t * 3.72) > 0.03;
     ducks.forEach((d, i) => {
       const a = t * 0.74 - i * 0.848;
       const jump = Math.max(0, Math.sin((1.28 - splash) * 7 - i * 1.2)) * splash;
-      d.position.set(4.21 + Math.sin(a) * 0.815, 0.075 + jump * 0.68, 1.48 + Math.cos(a) * 0.504);
+      d.position.set(
+        pond.position.x + Math.sin(a) * 0.815,
+        0.075 + jump * 0.68,
+        pond.position.z + Math.cos(a) * 0.504,
+      );
       d.rotation.y = a;
     });
   }

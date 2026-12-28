@@ -4,6 +4,20 @@ import { icon as standardIcon } from "../src/icons.js";
 const wheels =
   '<g fill="#31435a"><circle cx="13" cy="37" r="5"/><circle cx="35" cy="37" r="5"/></g><path d="M13 37h.1M35 37h.1" stroke="white" stroke-width="4"/>';
 const pictures = {
+  ambulance:
+    '<path fill="white" d="M3 10h25v5h9l8 11v10H3z"/><path fill="#71dbfa" d="M30 18h6l5 7H30z"/><path stroke="none" fill="#fc484f" d="M3 28h41v4H3zM13 13h5v4h4v5h-4v4h-5v-4H9v-5h4z"/><path fill="#3daeff" d="M22 10V5h7v5z"/>' +
+    wheels,
+  hospital:
+    '<path fill="#82e9f1" d="M3 20h42v23H3z"/><path fill="white" d="M12 6h24v37H12z"/><path fill="#ff485a" stroke="none" d="M21 10h6v5h5v6h-5v5h-6v-5h-5v-6h5z"/><path fill="#34bccc" d="M18 43V31h12v12M24 31v12"/>',
+  heart:
+    '<path fill="#ff5869" d="M24 42C19 37 3 28 3 16 3 3 18 2 24 12 30 2 45 3 45 16 45 28 29 37 24 42Z"/><path fill="none" stroke="white" stroke-width="3.4" d="M10 22h8l4-8 5 16 4-8h7"/>',
+  listen:
+    '<path d="M13 6H7v10a10 10 0 0 0 20 0V6h-6M17 26v6a10 10 0 0 0 20 0v-9" stroke-width="4" fill="none"/><circle fill="#56d2dd" cx="37" cy="20" r="8"/><circle fill="white" cx="37" cy="20" r="3" stroke="none"/><path stroke="#ff5562" stroke-width="6" d="M13 5v2m8-2v2"/>',
+  plaster:
+    '<g transform="rotate(-40 24 24)"><rect x="2" y="14" width="44" height="20" rx="9" fill="#ffab54"/><rect x="17" y="16" width="14" height="16" rx="4" fill="#fff0ba"/><path d="M10 21v.1m0 6v.1M38 21v.1m0 6v.1"/></g>',
+  cool: '<rect x="4" y="9" width="40" height="30" rx="9" fill="#3cbef6"/><path stroke="white" stroke-width="3" d="M24 14v20M15 19l18 10M15 29l18-10"/>',
+  teddy:
+    '<g fill="#e49141"><circle cx="11" cy="11" r="8"/><circle cx="37" cy="11" r="8"/><ellipse cx="24" cy="25" rx="20" ry="17"/></g><ellipse fill="#fff0ce" stroke="none" cx="24" cy="31" rx="10" ry="8"/><path d="M16 22v1m16-1v1m-10 5h4m-5 5q3 3 6 0" fill="none" stroke-width="3"/>',
   digger:
     '<rect x="2" y="32" width="29" height="10" rx="5" fill="#586783"/><path d="M8 37h.1m7 0h.1m7 0h.1" stroke="#ffbf2e" stroke-width="4"/><path fill="#ffbe1b" d="M4 31v-9h4V11h13v11h5v9z"/><path fill="#8defef" d="M9 12h10v10H9z"/><path fill="#ffbe1b" d="m20 25 10-21h4l10 20-5 2-7-14-8 17z"/><path d="m43 22 2 11H33l5-9z" fill="#526482"/>',
   scoop:

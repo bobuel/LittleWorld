@@ -1,3 +1,27 @@
+#clinic-curtain {
+  position: fixed;
+  inset: 0;
+  background: #fff6d7;
+  pointer-events: none;
+  z-index: 1;
+}
+#rescueRide {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  padding: 8px 10px 12px;
+  background: #1c435b69;
+  border-radius: 42px;
+}
+#rescueRide button:last-child {
+  background: #bdffde;
+}
+@media (max-height: 510px) {
+  #rescueRide {
+    bottom: max(7px, env(safe-area-inset-bottom));
+    --s: 46px;
+  }
+}
 #tools {
   bottom: max(14px, env(safe-area-inset-bottom));
   left: 50%;
@@ -16,7 +40,9 @@
 #targets .marker.hover {
   background: #96ffc5;
   scale: 1.16;
-  box-shadow: 0 4px #12ab76, 0 0 0 6px #ffffff9c;
+  box-shadow:
+    0 4px #12ab76,
+    0 0 0 6px #ffffff9c;
 }
 #targets .marker.spare:not(.hover) {
   background: #c6f1ff;
@@ -41,7 +67,7 @@
   --s: clamp(45px, 15vw, 66px);
 }
 #rail {
-  --s: clamp(44px, 13.45vw, 66px);
+  --s: clamp(44px, 12.35vw, 66px);
   gap: clamp(3px, 1.2vw, 10px);
   padding-inline: 7px;
 }
@@ -135,7 +161,7 @@ body[data-cooking="yum"] .dish::after {
     opacity: 0;
   }
 }
-@media (max-height: 510px) {
+@media (max-height: 510px) and (min-width: 440px) {
   #rail,
   #basket {
     --s: 48px;
@@ -143,6 +169,12 @@ body[data-cooking="yum"] .dish::after {
   }
   #whistle {
     bottom: max(15px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 349px) {
+  #rail {
+    padding-inline: 3px;
+    gap: clamp(1px, calc((100vw - 314px) / 6), 4px);
   }
 }
 #targets .food svg {

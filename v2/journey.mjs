@@ -151,11 +151,14 @@ try {
   assert.equal(await p.locator("body").getAttribute("data-rail"), "stopped");
   assert.equal(
     await button("Get off train").getAttribute("aria-description"),
-    "Get off at Shop & Cook",
+    "Get off at Emergency",
   );
   await at("rail", "ride");
   await at("rail", "stopped");
-  assert.equal(await button("Get off train").getAttribute("aria-description"), "Get off at Home");
+  assert.equal(
+    await button("Get off train").getAttribute("aria-description"),
+    "Get off at Shop & Cook",
+  );
   await tap("World map");
   await at("rail", "map");
   await pause(930);
