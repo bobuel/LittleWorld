@@ -1,12 +1,12 @@
 # Little World 3D
 
-[Play in a browser](https://bobuel.github.io/LittleWorld/)
+[Play in a browser](https://littleworld.aydoon.com/)
 
 Tap a building to walk to Cars, Home, Firehouse, Construction, Emergency or Shop & Cook. Tap the station to board the train and ride around the island. The map button returns you to the town.
 
 Tap the smiling cloud in the upper left of the map for Weather. Make it rain, tap a puddle to jump in, play in the snow or bring out the sun for a rainbow. The night sky and Home window show the current Moon phase, estimated from the device clock with north up. No location permission is needed.
 
-The [original Cars game](https://bobuel.github.io/LittleWorld/cars.html) is still available. Tap a vehicle to walk over and hear it say hello. Tap again on its door or the bouncing arrow to climb in.
+The [original Cars game](https://littleworld.aydoon.com/cars.html) is still available. Tap a vehicle to walk over and hear it say hello. Tap again on its door or the bouncing arrow to climb in.
 
 Try the yellow button to invite passengers aboard, spray water, flash emergency lights, open an ambulance, move boxes or pause the train. The water drop sends any road vehicle to the car wash.
 
